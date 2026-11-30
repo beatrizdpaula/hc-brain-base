@@ -304,7 +304,8 @@ class GraficoCanal {
         const left = width < 370 ? 36 : 42;
         const right = 12;
         const top = 22;
-        const bottom = height - 35;
+        const comInscritos = this.canal === "yt";
+        const bottom = height - (comInscritos ? 52 : 35);
         const plotHeight = bottom - top;
         const plotWidth = width - left - right;
         const ceiling = tetoGrafico(
@@ -382,6 +383,16 @@ class GraficoCanal {
             ctx.fillStyle = atual ? ink : muted;
             ctx.font = `${atual ? "600 " : "400 "}10px ${familia}`;
             ctx.fillText(capital(record.rotulo), x, bottom + 20);
+
+            if (comInscritos) {
+                ctx.font = `${atual ? "600 " : "400 "}10px ${familia}`;
+                ctx.fillStyle = atual ? ink : muted;
+                ctx.fillText(
+                    record.audiencia > 0 ? `${formatarNumero(record.audiencia)} insc.` : "—",
+                    x,
+                    bottom + 40,
+                );
+            }
 
             if (this.canal === "ig") {
                 pontosLinha.push({

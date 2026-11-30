@@ -55,6 +55,29 @@ class MarketingTest extends TestCase
             ]);
     }
 
+    public function test_serie_estima_inscritos_do_mes_antigo_gravado_sem_total(): void
+    {
+        MarketingMetrica::query()->where('plataforma', 'youtube')->delete();
+        MarketingMetrica::query()->create([
+            'periodo' => '2026-10', 'plataforma' => 'youtube', 'views' => 49,
+            'likes' => 0, 'comentarios' => 0, 'compartilhamentos' => 0,
+            'inscritos_ou_alcance' => 3, 'seguidores' => 0,
+        ]);
+        MarketingMetrica::query()->create([
+            'periodo' => '2026-11', 'plataforma' => 'youtube', 'views' => 187,
+            'likes' => 4, 'comentarios' => 0, 'compartilhamentos' => 5,
+            'inscritos_ou_alcance' => 2, 'seguidores' => 170,
+        ]);
+
+        $this->actingAs(User::firstOrFail())
+            ->getJson('/api/marketing/2026-11')
+            ->assertOk()
+            ->assertJsonPath('serieYoutube.4.periodo', '2026-10')
+            ->assertJsonPath('serieYoutube.4.audiencia', 168)
+            ->assertJsonPath('serieYoutube.3.audiencia', 0)
+            ->assertJsonPath('serieYoutube.5.audiencia', 170);
+    }
+
     private function administrador(): User
     {
         return User::create([

@@ -479,6 +479,10 @@ html[data-tema="claro"] .marketing-page {
     height: 227px;
 }
 
+.marketing-page #yt-chart {
+    height: 244px;
+}
+
 .marketing-page .mkt-chart-wrap canvas {
     display: block;
     width: 100%;
@@ -1045,6 +1049,10 @@ html[data-tema="claro"] .marketing-page .mkt-pill.short {
 
     .marketing-page .mkt-chart-wrap {
         height: 249px;
+    }
+
+    .marketing-page #yt-chart {
+        height: 266px;
     }
 }
 
