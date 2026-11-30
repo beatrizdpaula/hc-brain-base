@@ -6,6 +6,7 @@ use App\Models\MarketingConteudo;
 use App\Models\MarketingMetrica;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -107,104 +108,73 @@ final class MarketingMetricasSync
             $fim = $agora->toDateString();
             $periodoAtual = $agora->format('Y-m');
             // dimensions=month: startDate e endDate precisam ser o 1º dia de um mês
-            // (não o último). O mês corrente parcial vem sem essa dimension.
+            // (não o último). O mês corrente vem sempre sem essa dimension, inclusive
+            // no último dia: a Analytics só fecha o mês dias depois.
             $inicioHistorico = $agora->copy()->startOfMonth()->subMonths(11)->toDateString();
             $fimHistorico = $agora->copy()->startOfMonth()->subMonth()->toDateString(); // 1º do mês anterior
-            $mesParcial = ! $agora->isSameDay($agora->copy()->endOfMonth());
 
-            $mensais = $inicioHistorico <= $fimHistorico
-                ? YouTubeAnalytics::metricasMensais($token, $channelId, $inicioHistorico, $fimHistorico)
-                : [];
+            $mensais = YouTubeAnalytics::metricasMensais($token, $channelId, $inicioHistorico, $fimHistorico);
 
-            if ($mesParcial) {
-                $atual = YouTubeAnalytics::metricasPeriodo(
-                    $token,
-                    $channelId,
-                    $agora->copy()->startOfMonth()->toDateString(),
-                    $fim,
-                );
-                if ($atual !== null) {
-                    $mensais[] = $atual;
-                }
-            } elseif ($inicioHistorico <= $agora->copy()->startOfMonth()->toDateString()) {
-                $mensais = YouTubeAnalytics::metricasMensais(
-                    $token,
-                    $channelId,
-                    $inicioHistorico,
-                    $agora->copy()->startOfMonth()->toDateString(),
-                );
+            $atual = YouTubeAnalytics::metricasPeriodo(
+                $token,
+                $channelId,
+                $agora->copy()->startOfMonth()->toDateString(),
+                $fim,
+            );
+            if ($atual !== null) {
+                $mensais[] = $atual;
             }
 
             $inscritosTotal = YouTubeAnalytics::inscritosTotais($token, $channelId);
             $totaisPorMes = self::totaisDeInscritosPorMes($mensais, $inscritosTotal);
 
-            self::limparPlataforma('youtube');
-
-            $periodos = 0;
+            $rankings = [];
             foreach ($mensais as $linha) {
-                $ehAtual = $linha['periodo'] === $periodoAtual;
-                MarketingMetrica::query()->create([
-                    'periodo' => $linha['periodo'],
-                    'plataforma' => 'youtube',
-                    'views' => $linha['views'],
-                    'likes' => $linha['likes'],
-                    'comentarios' => $linha['comentarios'],
-                    'compartilhamentos' => $linha['compartilhamentos'],
-                    'inscritos_ou_alcance' => $linha['inscritos_ganhos'],
-                    'seguidores' => $totaisPorMes[$linha['periodo']] ?? ($ehAtual ? $inscritosTotal : 0),
-                ]);
+                $rankings[$linha['periodo']] = self::rankingDoMes($token, $channelId, $linha['periodo'], $fim);
+            }
 
-                $inicioMes = Carbon::createFromFormat('Y-m', $linha['periodo'])->startOfMonth()->toDateString();
-                $fimMes = Carbon::createFromFormat('Y-m', $linha['periodo'])->endOfMonth()->toDateString();
-                if ($ehAtual) {
-                    $fimMes = min($fimMes, $fim);
-                }
+            // Tudo já veio da API: troca o histórico de uma vez, para uma queda no meio
+            // não deixar o painel só com parte dos meses.
+            $periodos = DB::transaction(function () use ($mensais, $rankings, $totaisPorMes, $inscritosTotal, $periodoAtual): int {
+                self::limparPlataforma('youtube');
 
-                try {
-                    $ranking = YouTubeAnalytics::rankingVideos($token, $channelId, $inicioMes, $fimMes, 10);
-                    $meta = YouTubeAnalytics::metadadosVideos(
-                        $token,
-                        array_map(fn (array $item) => $item['video_id'], $ranking),
-                    );
+                $periodos = 0;
+                foreach ($mensais as $linha) {
+                    $ehAtual = $linha['periodo'] === $periodoAtual;
+                    MarketingMetrica::query()->create([
+                        'periodo' => $linha['periodo'],
+                        'plataforma' => 'youtube',
+                        'views' => $linha['views'],
+                        'likes' => $linha['likes'],
+                        'comentarios' => $linha['comentarios'],
+                        'compartilhamentos' => $linha['compartilhamentos'],
+                        'inscritos_ou_alcance' => $linha['inscritos_ganhos'],
+                        'seguidores' => $totaisPorMes[$linha['periodo']] ?? ($ehAtual ? $inscritosTotal : 0),
+                    ]);
 
-                    $lista = [];
-                    foreach ($ranking as $item) {
-                        $info = $meta[$item['video_id']] ?? null;
-                        if ($info === null) {
-                            continue;
-                        }
-                        $lista[] = [
-                            'titulo' => $info['titulo'],
-                            'publicado_em' => $info['publicado_em'],
-                            'views' => $item['views'],
-                            'likes' => $item['likes'],
-                            'comentarios' => $item['comentarios'],
-                            'formato' => $info['formato'],
-                            'url' => $info['url'],
-                        ];
+                    if ($rankings[$linha['periodo']] !== null) {
+                        self::gravarRanking('youtube', $linha['periodo'], $rankings[$linha['periodo']]);
                     }
 
-                    self::gravarRanking('youtube', $linha['periodo'], $lista);
-                } catch (Throwable) {
-                    // 500 intermitente da Analytics no ranking não pode zerar o mês já gravado.
+                    $periodos++;
                 }
 
-                $periodos++;
-            }
+                if ($periodos === 0 || ! collect($mensais)->contains(fn (array $l) => $l['periodo'] === $periodoAtual)) {
+                    MarketingMetrica::query()->create([
+                        'periodo' => $periodoAtual,
+                        'plataforma' => 'youtube',
+                        'views' => 0,
+                        'likes' => 0,
+                        'comentarios' => 0,
+                        'compartilhamentos' => 0,
+                        'inscritos_ou_alcance' => 0,
+                        'seguidores' => $inscritosTotal,
+                    ]);
+                    $periodos++;
+                }
 
-            if ($periodos === 0 || ! collect($mensais)->contains(fn (array $l) => $l['periodo'] === $periodoAtual)) {
-                MarketingMetrica::query()->create([
-                    'periodo' => $periodoAtual,
-                    'plataforma' => 'youtube',
-                    'views' => 0,
-                    'likes' => 0,
-                    'comentarios' => 0,
-                    'compartilhamentos' => 0,
-                    'inscritos_ou_alcance' => 0,
-                    'seguidores' => $inscritosTotal,
-                ]);
-                $periodos++;
-            }
+                return $periodos;
+            });
 
             $conta->update(['sincronizada_em' => now(), 'erro' => null]);
 
@@ -217,6 +187,48 @@ final class MarketingMetricasSync
                 'aviso' => 'YouTube Insights: '.$erro->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Top 10 vídeos do mês. Null quando a Analytics falha: um 500 intermitente
+     * no ranking não pode impedir de gravar as métricas do mês.
+     *
+     * @return list<array{titulo: string, publicado_em: string, views: int, likes: int, comentarios: int, formato: string, url: string}>|null
+     */
+    private static function rankingDoMes(string $token, string $channelId, string $periodo, string $hoje): ?array
+    {
+        $mes = Carbon::createFromFormat('Y-m', $periodo);
+        $inicioMes = $mes->copy()->startOfMonth()->toDateString();
+        $fimMes = min($mes->copy()->endOfMonth()->toDateString(), $hoje);
+
+        try {
+            $ranking = YouTubeAnalytics::rankingVideos($token, $channelId, $inicioMes, $fimMes, 10);
+            $meta = YouTubeAnalytics::metadadosVideos(
+                $token,
+                array_map(fn (array $item) => $item['video_id'], $ranking),
+            );
+        } catch (Throwable) {
+            return null;
+        }
+
+        $lista = [];
+        foreach ($ranking as $item) {
+            $info = $meta[$item['video_id']] ?? null;
+            if ($info === null) {
+                continue;
+            }
+            $lista[] = [
+                'titulo' => $info['titulo'],
+                'publicado_em' => $info['publicado_em'],
+                'views' => $item['views'],
+                'likes' => $item['likes'],
+                'comentarios' => $item['comentarios'],
+                'formato' => $info['formato'],
+                'url' => $info['url'],
+            ];
+        }
+
+        return $lista;
     }
 
     /**
