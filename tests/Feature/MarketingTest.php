@@ -268,7 +268,8 @@ class MarketingTest extends TestCase
             'periodo' => '2026-10',
             'plataforma' => 'youtube',
             'views' => 12,
-            'seguidores' => 0,
+            // 170 de agora, menos o líquido de novembro (18 ganhos − 2 perdidos).
+            'seguidores' => 154,
         ]);
 
         $this->assertDatabaseHas('marketing_conteudos', [
@@ -300,7 +301,10 @@ class MarketingTest extends TestCase
             ->assertOk()
             ->assertJsonPath('youtubeInsights', true)
             ->assertJsonPath('youtube.views', 165)
-            ->assertJsonPath('youtube.inscritosTotal', 170);
+            ->assertJsonPath('youtube.inscritosTotal', 170)
+            ->assertJsonPath('serieYoutube.4.periodo', '2026-10')
+            ->assertJsonPath('serieYoutube.4.audiencia', 154)
+            ->assertJsonPath('serieYoutube.5.audiencia', 170);
     }
 
     public function test_cria_atualiza_e_exclui_ideia(): void

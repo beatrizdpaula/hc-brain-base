@@ -136,6 +136,7 @@ final class MarketingMetricasSync
             }
 
             $inscritosTotal = YouTubeAnalytics::inscritosTotais($token, $channelId);
+            $totaisPorMes = self::totaisDeInscritosPorMes($mensais, $inscritosTotal);
 
             self::limparPlataforma('youtube');
 
@@ -150,7 +151,7 @@ final class MarketingMetricasSync
                     'comentarios' => $linha['comentarios'],
                     'compartilhamentos' => $linha['compartilhamentos'],
                     'inscritos_ou_alcance' => $linha['inscritos_ganhos'],
-                    'seguidores' => $ehAtual ? $inscritosTotal : 0,
+                    'seguidores' => $totaisPorMes[$linha['periodo']] ?? ($ehAtual ? $inscritosTotal : 0),
                 ]);
 
                 $inicioMes = Carbon::createFromFormat('Y-m', $linha['periodo'])->startOfMonth()->toDateString();
@@ -216,6 +217,30 @@ final class MarketingMetricasSync
                 'aviso' => 'YouTube Insights: '.$erro->getMessage(),
             ];
         }
+    }
+
+    /**
+     * O Analytics informa ganhos e perdas, não o total de cada mês.
+     * O total de agora, menos o líquido dos meses seguintes, é o saldo no fim daquele mês.
+     *
+     * @param  list<array{periodo: string, inscritos_ganhos: int, inscritos_perdidos: int}>  $mensais
+     * @return array<string, int>
+     */
+    private static function totaisDeInscritosPorMes(array $mensais, int $totalAtual): array
+    {
+        $ordenados = $mensais;
+        usort($ordenados, fn (array $a, array $b): int => $a['periodo'] <=> $b['periodo']);
+
+        $totais = [];
+        $cursor = $totalAtual;
+
+        for ($i = count($ordenados) - 1; $i >= 0; $i--) {
+            $linha = $ordenados[$i];
+            $totais[$linha['periodo']] = max(0, $cursor);
+            $cursor -= $linha['inscritos_ganhos'] - $linha['inscritos_perdidos'];
+        }
+
+        return $totais;
     }
 
     /**
