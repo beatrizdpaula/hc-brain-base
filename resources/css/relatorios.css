@@ -1,0 +1,69 @@
+/* ==========================================================================
+   TELA SOLICITAÇÕES DE RELATÓRIOS
+   Indicadores e a fila em tabela. A moldura, a tabela e as etiquetas vêm de
+   comum/componentes.css.
+   ========================================================================== */
+
+.relatorios-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: var(--esp-3);
+    margin-bottom: var(--esp-5);
+}
+
+.relatorio-kpi {
+    padding: var(--esp-4);
+    border: 1px solid var(--border);
+    border-radius: var(--raio-md);
+    background: var(--surface);
+}
+
+.relatorio-kpi span {
+    display: block;
+    color: var(--texto-suave);
+    font-size: var(--texto-xs);
+    font-weight: var(--peso-forte);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.relatorio-kpi strong {
+    display: block;
+    margin: var(--esp-2) 0 var(--esp-1);
+    color: var(--texto-forte);
+    font-size: var(--texto-2xl);
+    font-weight: var(--peso-forte);
+    letter-spacing: -0.02em;
+    line-height: 1;
+}
+
+.relatorio-kpi small {
+    color: var(--texto-fraco);
+    font-size: var(--texto-sm);
+}
+
+.relatorio-linha {
+    cursor: pointer;
+}
+
+.relatorio-linha:focus-visible td {
+    background: var(--surface-hover);
+    outline: none;
+}
+
+.relatorio-titulo {
+    display: block;
+    color: var(--texto-forte);
+    font-weight: var(--peso-forte);
+}
+
+.relatorio-detalhe {
+    display: block;
+    margin-top: 2px;
+    color: var(--texto-fraco);
+    font-size: var(--texto-sm);
+}
+
+.relatorios-table td:nth-child(n + 4) {
+    white-space: nowrap;
+}

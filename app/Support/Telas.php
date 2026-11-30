@@ -29,6 +29,7 @@ final class Telas
         ['id' => 'financeiro', 'titulo' => 'Financeiro geral', 'icone' => 'circle-dollar-sign', 'grupo' => 'Banco de dados', 'rota' => '/financeiro'],
         ['id' => 'projetos', 'titulo' => 'Projetos', 'icone' => 'rocket', 'grupo' => 'Banco de dados', 'rota' => '/projetos'],
         ['id' => 'processos', 'titulo' => 'Processos', 'icone' => 'settings', 'grupo' => 'Banco de dados', 'rota' => '/processos'],
+        ['id' => 'relatorios', 'titulo' => 'Solicitações de relatórios', 'icone' => 'clipboard-list', 'grupo' => 'Banco de dados', 'rota' => '/relatorios'],
     ];
 
     /** Telas que existem sem entrada no menu. */
