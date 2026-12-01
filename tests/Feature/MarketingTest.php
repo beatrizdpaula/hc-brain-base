@@ -7,6 +7,7 @@ use App\Models\MarketingIdeia;
 use App\Models\MarketingMetrica;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -579,6 +580,8 @@ class MarketingTest extends TestCase
 
     public function test_sync_instagram_grava_seguidores_e_destaque(): void
     {
+        $this->travelTo('2026-11-19 12:00:00');
+
         config([
             'hc.marketing.youtube_api_key' => null,
             'hc.marketing.youtube_channel_id' => null,
@@ -622,9 +625,49 @@ class MarketingTest extends TestCase
                     ],
                 ]);
             },
+            'https://graph.facebook.com/v21.0/17841400000000000/insights*' => function ($request) {
+                $query = [];
+                parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+                $since = (int) ($query['since'] ?? 0);
+
+                // A Meta recusa intervalos acima de 30 dias.
+                $this->assertLessThanOrEqual(30 * 86400, (int) ($query['until'] ?? 0) - $since);
+
+                // Antes de setembro está fora do histórico: a Meta responde 200 sem `results`.
+                if ($since < Carbon::parse('2026-09-01')->getTimestamp()) {
+                    return Http::response(['data' => [[
+                        'name' => 'follows_and_unfollows',
+                        'total_value' => ['breakdowns' => [['dimension_keys' => ['follow_type']]]],
+                    ]]]);
+                }
+
+                $saldos = [
+                    Carbon::parse('2026-11-01')->getTimestamp() => [5, 1],
+                    Carbon::parse('2026-10-01')->getTimestamp() => [10, 4],
+                ];
+                [$seguiram, $deixaram] = $saldos[$since] ?? [0, 0];
+
+                return Http::response(['data' => [[
+                    'name' => 'follows_and_unfollows',
+                    'total_value' => ['breakdowns' => [[
+                        'dimension_keys' => ['follow_type'],
+                        'results' => [
+                            ['dimension_values' => ['FOLLOWER'], 'value' => $seguiram],
+                            ['dimension_values' => ['NON_FOLLOWER'], 'value' => $deixaram],
+                        ],
+                    ]]],
+                ]]]);
+            },
         ]);
 
         $this->artisan('hc:sincronizar-marketing')->assertSuccessful();
+
+        // Total de agora menos o saldo dos meses seguintes; setembro não tem post e entra mesmo assim.
+        $this->assertDatabaseHas('marketing_metricas', ['periodo' => '2026-10', 'plataforma' => 'instagram', 'seguidores' => 3761]);
+        $this->assertDatabaseHas('marketing_metricas', ['periodo' => '2026-09', 'plataforma' => 'instagram', 'seguidores' => 3755, 'views' => 0]);
+        // Agosto fecha com o total de setembro; antes dele não há histórico, então não se inventa total.
+        $this->assertDatabaseHas('marketing_metricas', ['periodo' => '2026-08', 'plataforma' => 'instagram', 'seguidores' => 3755]);
+        $this->assertDatabaseMissing('marketing_metricas', ['periodo' => '2026-07', 'plataforma' => 'instagram']);
 
         $periodo = now()->format('Y-m');
 

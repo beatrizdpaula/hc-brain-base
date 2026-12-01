@@ -466,9 +466,18 @@ final class MarketingMetricasSync
                 ? max(0, $seguidoresTotal - $seguidoresAnteriores)
                 : 0;
 
+            $totaisPorMes = $seguidoresTotal > 0
+                ? self::seguidoresInstagramPorMes($usuario, $token, $graphBase, $seguidoresTotal)
+                : [];
+
+            // Mês sem publicação também entra quando há total de seguidores dele.
+            $meses = array_unique([...array_keys($porMes), ...array_keys($totaisPorMes), $periodoAtual]);
+            sort($meses);
+
             self::limparPlataforma('instagram');
 
-            foreach ($porMes as $periodo => $lista) {
+            foreach ($meses as $periodo) {
+                $lista = $porMes[$periodo] ?? [];
                 $views = 0;
                 $likes = 0;
                 $comentarios = 0;
@@ -491,24 +500,12 @@ final class MarketingMetricasSync
                     'comentarios' => $comentarios,
                     'compartilhamentos' => 0,
                     'inscritos_ou_alcance' => $alcance > 0 ? $alcance : ($ehAtual ? $ganhoAtual : 0),
-                    'seguidores' => $ehAtual ? $seguidoresTotal : 0,
+                    'seguidores' => $ehAtual ? $seguidoresTotal : ($totaisPorMes[$periodo] ?? 0),
                 ]);
 
-                self::gravarRanking('instagram', $periodo, $lista);
-                $periodos++;
-            }
-
-            if (! isset($porMes[$periodoAtual])) {
-                MarketingMetrica::query()->create([
-                    'periodo' => $periodoAtual,
-                    'plataforma' => 'instagram',
-                    'views' => 0,
-                    'likes' => 0,
-                    'comentarios' => 0,
-                    'compartilhamentos' => 0,
-                    'inscritos_ou_alcance' => $ganhoAtual,
-                    'seguidores' => $seguidoresTotal,
-                ]);
+                if ($lista !== []) {
+                    self::gravarRanking('instagram', $periodo, $lista);
+                }
                 $periodos++;
             }
 
@@ -519,6 +516,89 @@ final class MarketingMetricasSync
                 'aviso' => 'Instagram: '.$erro->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Total de seguidores no fim de cada mês, até onde a Meta guarda o histórico.
+     * A Meta só informa o total de agora: volta mês a mês descontando o saldo
+     * (seguiram − deixaram de seguir) dos meses seguintes. Para quando um mês vem
+     * sem dados ou uma consulta falha; os meses já calculados não dependem dos anteriores.
+     *
+     * @return array<string, int>
+     */
+    private static function seguidoresInstagramPorMes(string $usuario, string $token, string $graphBase, int $totalAtual): array
+    {
+        $agora = now();
+        $primeiroMes = $agora->copy()->subYears(2)->addMonth()->startOfMonth();
+        $totais = [];
+        $cursor = $totalAtual;
+
+        try {
+            for ($mes = $agora->copy()->startOfMonth(); $mes->gte($primeiroMes); $mes->subMonth()) {
+                $totais[$mes->format('Y-m')] = max(0, $cursor);
+                $fimDoMes = $mes->copy()->addMonth()->min($agora);
+                $saldo = self::saldoDeSeguidoresInstagram($usuario, $token, $graphBase, $mes->copy(), $fimDoMes);
+
+                // No começo do mês a Meta ainda não tem dados (atraso de até 48h).
+                if ($saldo === null && $mes->isSameMonth($agora)) {
+                    $saldo = 0;
+                } elseif ($saldo === null) {
+                    break;
+                }
+
+                $cursor -= $saldo;
+            }
+        } catch (Throwable) {
+            return $totais;
+        }
+
+        return $totais;
+    }
+
+    /**
+     * Seguiram − deixaram de seguir no intervalo. A Meta aceita no máximo 30 dias
+     * por consulta, então meses de 31 dias vão em duas. Null quando nenhuma consulta
+     * traz resultados: fora do histórico, a Meta responde 200 sem `results`, e
+     * isso não é saldo zero.
+     */
+    private static function saldoDeSeguidoresInstagram(
+        string $usuario,
+        string $token,
+        string $graphBase,
+        Carbon $inicio,
+        Carbon $fim,
+    ): ?int {
+        $saldo = null;
+
+        while ($inicio->lt($fim)) {
+            $corte = $inicio->copy()->addDays(30)->min($fim);
+            $resposta = self::instagramGet($usuario.'/insights', [
+                'metric' => 'follows_and_unfollows',
+                'period' => 'day',
+                'metric_type' => 'total_value',
+                'breakdown' => 'follow_type',
+                'since' => $inicio->getTimestamp(),
+                'until' => $corte->getTimestamp(),
+            ], $token, $graphBase);
+
+            $resultados = data_get($resposta, 'data.0.total_value.breakdowns.0.results');
+            if (is_array($resultados)) {
+                $saldo ??= 0;
+            }
+
+            foreach ($resultados ?? [] as $resultado) {
+                $valor = (int) data_get($resultado, 'value', 0);
+                $saldo += match (data_get($resultado, 'dimension_values.0')) {
+                    'FOLLOWER' => $valor,
+                    'NON_FOLLOWER' => -$valor,
+                    default => 0,
+                };
+            }
+
+            $inicio = $corte;
+        }
+
+        return $saldo;
     }
 
     /**

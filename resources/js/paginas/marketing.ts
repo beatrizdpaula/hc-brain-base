@@ -514,8 +514,12 @@ function renderMetricas(): void {
         ) +
         metricaPrincipal(
             "Seguidores",
-            formatarNumero(ig.seguidores),
-            variacao(ig.seguidores, igAnteriorSeguidores > 0 || ig.variacaoSeguidores !== 0 ? igAnteriorSeguidores : null, "absolute"),
+            ig.seguidores > 0 ? formatarNumero(ig.seguidores) : "—",
+            variacao(
+                ig.seguidores > 0 ? ig.seguidores : null,
+                igAnteriorSeguidores > 0 ? igAnteriorSeguidores : null,
+                "absolute",
+            ),
         ) +
         metricaPrincipal(
             "Engajamento",
