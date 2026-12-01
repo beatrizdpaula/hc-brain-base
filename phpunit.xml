@@ -27,6 +27,10 @@
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="HC_SENHA_SEMEADA" value="senha-de-teste"/>
+        <env name="HC_YOUTUBE_API_KEY" value=""/>
+        <env name="HC_YOUTUBE_CHANNEL_ID" value=""/>
+        <env name="HC_INSTAGRAM_ACCESS_TOKEN" value=""/>
+        <env name="HC_INSTAGRAM_USER_ID" value=""/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>

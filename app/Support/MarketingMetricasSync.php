@@ -692,7 +692,8 @@ final class MarketingMetricasSync
     {
         try {
             $resposta = self::instagramGet($mediaId.'/insights', [
-                'metric' => 'plays,impressions,reach',
+                // `plays` foi descontinuada pela Meta: pedi-la derruba a consulta inteira.
+                'metric' => 'views,reach',
             ], $token, $graphBase);
 
             $views = 0;
@@ -704,7 +705,7 @@ final class MarketingMetricasSync
                 }
                 $nome = (string) ($metrica['name'] ?? '');
                 $valor = (int) data_get($metrica, 'values.0.value', 0);
-                if ($nome === 'plays' || $nome === 'impressions') {
+                if ($nome === 'views') {
                     $views = max($views, $valor);
                 }
                 if ($nome === 'reach') {

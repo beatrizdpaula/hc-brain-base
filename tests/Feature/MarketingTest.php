@@ -516,12 +516,22 @@ class MarketingTest extends TestCase
                     'comments_count' => 64,
                 ]],
             ]),
-            'https://graph.facebook.com/v21.0/media-1/insights*' => Http::response([
-                'data' => [
-                    ['name' => 'plays', 'values' => [['value' => 5400]]],
-                    ['name' => 'reach', 'values' => [['value' => 4200]]],
-                ],
-            ]),
+            'https://graph.facebook.com/v21.0/media-1/insights*' => function ($request) {
+                $query = [];
+                parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+                // A Graph API recusa a consulta inteira se uma métrica descontinuada (ex.: plays) for pedida.
+                if (($query['metric'] ?? '') !== 'views,reach') {
+                    return Http::response(['error' => ['message' => '(#100) metric[0] must be one of...', 'code' => 100]], 400);
+                }
+
+                return Http::response([
+                    'data' => [
+                        ['name' => 'views', 'values' => [['value' => 5400]]],
+                        ['name' => 'reach', 'values' => [['value' => 4200]]],
+                    ],
+                ]);
+            },
         ]);
 
         $this->artisan('hc:sincronizar-marketing')->assertSuccessful();
