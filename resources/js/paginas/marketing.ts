@@ -554,6 +554,38 @@ function saldoComSinal(valor: number): string {
     return `${valor > 0 ? "+" : valor < 0 ? "−" : ""}${formatarNumero(Math.abs(valor))}`;
 }
 
+function proximoMes(periodo: string): string {
+    const [ano, mes] = periodo.split("-").map(Number);
+
+    return mes === 12 ? `${ano + 1}-01` : `${ano}-${String(mes + 1).padStart(2, "0")}`;
+}
+
+/** Sem buracos no eixo: com ano escolhido vai de janeiro a dezembro (ou até o mês atual). */
+function mesesContinuos(meses: InscritosMes[], ano: string): InscritosMes[] {
+    if (!ano && !meses.length) {
+        return [];
+    }
+
+    const inicio = ano ? `${ano}-01` : meses[0].periodo;
+    const fim = ano ? (ano === mesAtual.slice(0, 4) ? mesAtual : `${ano}-12`) : meses[meses.length - 1].periodo;
+    const porPeriodo = new Map(meses.map((mes) => [mes.periodo, mes]));
+    const continuos: InscritosMes[] = [];
+
+    for (let periodo = inicio; periodo <= fim; periodo = proximoMes(periodo)) {
+        continuos.push(
+            porPeriodo.get(periodo) ?? {
+                periodo,
+                ganhos: 0,
+                perdidos: 0,
+                saldo: 0,
+                total: continuos[continuos.length - 1]?.total ?? 0,
+            },
+        );
+    }
+
+    return continuos;
+}
+
 function preencherAnosInscritos(meses: InscritosMes[]): void {
     const anos = [...new Set(meses.map((mes) => mes.periodo.slice(0, 4)))].reverse();
     const escolhido = filtroAnoInscritos.value;
@@ -598,18 +630,22 @@ function renderInscritosYoutube(): void {
         )
         .join("");
 
-    const maximo = Math.max(1, ...meses.map((mes) => Math.max(mes.ganhos, mes.perdidos)));
-    grafico.innerHTML = meses
-        .map((mes) => {
+    const mesesGrafico = mesesContinuos(meses, ano);
+    const maximo = Math.max(1, ...mesesGrafico.map((mes) => Math.max(mes.ganhos, mes.perdidos)));
+    grafico.classList.toggle("by-year", ano !== "");
+    grafico.innerHTML = mesesGrafico
+        .map((mes, indice) => {
             const dica = `${rotuloMesInscritos(mes.periodo, "long")}: +${formatarNumero(mes.ganhos)} ganhos, −${formatarNumero(mes.perdidos)} perdidos`;
-            const marcaAno = mes.periodo.endsWith("-01") || mes === meses[0]
-                ? `<span class="mkt-subs-year">${mes.periodo.slice(0, 4)}</span>`
-                : "";
+            const marca = ano
+                ? `<span class="mkt-subs-label month">${rotuloMesInscritos(mes.periodo, "short")}</span>`
+                : mes.periodo.endsWith("-01") || indice === 0
+                  ? `<span class="mkt-subs-label">${mes.periodo.slice(0, 4)}</span>`
+                  : "";
 
             return `<div class="mkt-subs-col${mes.periodo === mesAtual ? " current" : ""}" title="${escapar(dica)}">
           <span class="mkt-subs-bar gain" style="height:${(mes.ganhos / maximo) * 100}%"></span>
           <span class="mkt-subs-bar loss" style="height:${(mes.perdidos / maximo) * 100}%"></span>
-          ${marcaAno}
+          ${marca}
         </div>`;
         })
         .join("");

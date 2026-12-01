@@ -616,8 +616,9 @@ html[data-tema="claro"] .marketing-page {
     position: relative;
     display: grid;
     grid-template-rows: 1fr 1fr;
-    flex: 1 0 6px;
-    max-width: 28px;
+    justify-items: center;
+    flex: 1 1 0;
+    min-width: 6px;
     border-radius: 3px;
 }
 
@@ -629,6 +630,14 @@ html[data-tema="claro"] .marketing-page {
     display: block;
     width: 100%;
     min-height: 0;
+}
+
+.marketing-page .mkt-subs-chart.by-year {
+    gap: 6px;
+}
+
+.marketing-page .mkt-subs-chart.by-year .mkt-subs-bar {
+    width: min(100%, 44px);
 }
 
 .marketing-page .mkt-subs-bar.gain {
@@ -649,13 +658,19 @@ html[data-tema="claro"] .marketing-page {
     opacity: 1;
 }
 
-.marketing-page .mkt-subs-year {
+.marketing-page .mkt-subs-label {
     position: absolute;
     left: 0;
     bottom: -18px;
     font-size: 9px;
     color: var(--mkt-muted);
     white-space: nowrap;
+}
+
+.marketing-page .mkt-subs-label.month {
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
 }
 
 .marketing-page .mkt-subs-table-wrap {
