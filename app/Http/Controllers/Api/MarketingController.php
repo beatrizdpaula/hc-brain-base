@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SalvarMarketingIdeiaRequest;
+use App\Models\InscricaoYoutubeMensal;
 use App\Models\MarketingConteudo;
 use App\Models\MarketingIdeia;
 use App\Models\MarketingMetrica;
@@ -71,6 +72,7 @@ class MarketingController extends Controller
             'instagram' => self::metricaInstagram($instagram, $instagramAnterior),
             'serieYoutube' => self::serie('youtube', $periodo),
             'serieInstagram' => self::serie('instagram', $periodo),
+            'inscritosYoutube' => self::inscritosYoutube(),
             'videosYoutube' => self::videos('youtube', $periodo),
             'videosInstagram' => self::videos('instagram', $periodo),
             'destaqueYoutube' => self::destaque('youtube', $periodo),
@@ -235,6 +237,35 @@ class MarketingController extends Controller
         }
 
         return $meses;
+    }
+
+    /**
+     * Inscritos de todo o período do canal, do mês mais antigo ao mais recente.
+     * O total acumulado soma os saldos desde a criação, como no Studio.
+     *
+     * @return list<array{periodo: string, ganhos: int, perdidos: int, saldo: int, total: int}>
+     */
+    private static function inscritosYoutube(): array
+    {
+        $total = 0;
+
+        return InscricaoYoutubeMensal::query()
+            ->orderBy('periodo')
+            ->get()
+            ->map(function (InscricaoYoutubeMensal $mes) use (&$total) {
+                $saldo = (int) $mes->ganhos - (int) $mes->perdidos;
+                $total += $saldo;
+
+                return [
+                    'periodo' => $mes->periodo,
+                    'ganhos' => (int) $mes->ganhos,
+                    'perdidos' => (int) $mes->perdidos,
+                    'saldo' => $saldo,
+                    'total' => $total,
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**

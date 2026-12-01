@@ -18,6 +18,14 @@ export interface PontoSerie {
     saldo: number;
 }
 
+export interface InscritosMes {
+    periodo: string;
+    ganhos: number;
+    perdidos: number;
+    saldo: number;
+    total: number;
+}
+
 export interface MetricaYoutube {
     views: number;
     likes: number;
@@ -96,6 +104,7 @@ export interface ResumoMarketing {
     instagram: MetricaInstagram;
     serieYoutube: PontoSerie[];
     serieInstagram: PontoSerie[];
+    inscritosYoutube: InscritosMes[];
     videosYoutube: VideoRanking[];
     videosInstagram: VideoRanking[];
     destaqueYoutube: ConteudoDestaque | null;

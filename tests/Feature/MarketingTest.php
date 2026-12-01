@@ -190,6 +190,20 @@ class MarketingTest extends TestCase
                 $query = [];
                 parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
 
+                if (($query['metrics'] ?? '') === 'subscribersGained,subscribersLost') {
+                    // Todo o período: do mês de criação do canal até o 1º dia do mês anterior.
+                    $this->assertSame('2019-03-01', $query['startDate'] ?? null);
+                    $this->assertSame('2026-10-01', $query['endDate'] ?? null);
+
+                    return Http::response([
+                        'rows' => [
+                            ['2019-03', 0, 0],
+                            ['2019-04', 5, 0],
+                            ['2026-10', 3, 1],
+                        ],
+                    ]);
+                }
+
                 if (($query['dimensions'] ?? '') === 'month') {
                     // Mês parcial: histórico até o 1º dia do mês anterior (exigência da API).
                     $this->assertSame('2025-12-01', $query['startDate'] ?? null);
@@ -225,6 +239,7 @@ class MarketingTest extends TestCase
             'www.googleapis.com/youtube/v3/channels*' => Http::response([
                 'items' => [[
                     'statistics' => ['subscriberCount' => '170'],
+                    'snippet' => ['publishedAt' => '2019-03-10T15:00:00Z'],
                 ]],
             ]),
             'www.googleapis.com/youtube/v3/videos*' => Http::response([
@@ -295,12 +310,22 @@ class MarketingTest extends TestCase
             'plataforma' => 'youtube',
         ]);
 
+        // Mês inicial sem movimento é cortado; o mês corrente vem dos totais parciais.
+        $this->assertDatabaseMissing('inscricoes_youtube_mensais', ['periodo' => '2019-03']);
+        $this->assertDatabaseHas('inscricoes_youtube_mensais', ['periodo' => '2019-04', 'ganhos' => 5, 'perdidos' => 0]);
+        $this->assertDatabaseHas('inscricoes_youtube_mensais', ['periodo' => '2026-11', 'ganhos' => 18, 'perdidos' => 2]);
+
         $this->actingAs(User::firstOrFail())
             ->getJson('/api/marketing/2026-11')
             ->assertOk()
             ->assertJsonPath('youtubeInsights', true)
             ->assertJsonPath('youtube.views', 165)
-            ->assertJsonPath('youtube.inscritosTotal', 170);
+            ->assertJsonPath('youtube.inscritosTotal', 170)
+            ->assertJsonCount(3, 'inscritosYoutube')
+            ->assertJsonPath('inscritosYoutube.0.periodo', '2019-04')
+            ->assertJsonPath('inscritosYoutube.1.saldo', 2)
+            ->assertJsonPath('inscritosYoutube.2.saldo', 16)
+            ->assertJsonPath('inscritosYoutube.2.total', 23);
     }
 
     public function test_cria_atualiza_e_exclui_ideia(): void

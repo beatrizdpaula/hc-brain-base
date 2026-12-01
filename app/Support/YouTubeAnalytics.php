@@ -213,6 +213,63 @@ final class YouTubeAnalytics
     }
 
     /**
+     * Inscritos ganhos e perdidos mês a mês (Studio › Inscritos). Mesma regra
+     * de dimensions=month: startDate e endDate no 1º dia de um mês.
+     *
+     * @return list<array{periodo: string, ganhos: int, perdidos: int}>
+     */
+    public static function inscritosMensais(
+        string $accessToken,
+        string $channelId,
+        string $inicio,
+        string $fim,
+    ): array {
+        $resposta = self::analyticsGet($accessToken, [
+            'ids' => 'channel=='.$channelId,
+            'startDate' => $inicio,
+            'endDate' => $fim,
+            'metrics' => 'subscribersGained,subscribersLost',
+            'dimensions' => 'month',
+            'sort' => 'month',
+        ]);
+
+        $linhas = [];
+
+        foreach ($resposta['rows'] ?? [] as $row) {
+            if (! is_array($row) || count($row) < 3) {
+                continue;
+            }
+
+            $linhas[] = [
+                'periodo' => (string) $row[0],
+                'ganhos' => self::metricaNaoNegativa($row[1]),
+                'perdidos' => self::metricaNaoNegativa($row[2]),
+            ];
+        }
+
+        return $linhas;
+    }
+
+    /**
+     * Data de criação do canal (Data API). Null quando a API não devolve snippet.
+     */
+    public static function criacaoDoCanal(string $accessToken, string $channelId): ?Carbon
+    {
+        $resposta = Http::withToken($accessToken)
+            ->timeout(15)
+            ->get(self::DATA_API.'/channels', [
+                'part' => 'snippet',
+                'id' => $channelId,
+            ])
+            ->throw()
+            ->json();
+
+        $publicado = data_get($resposta, 'items.0.snippet.publishedAt');
+
+        return is_string($publicado) && $publicado !== '' ? Carbon::parse($publicado) : null;
+    }
+
+    /**
      * Top vídeos por views no período (Insights).
      *
      * @return list<array{video_id: string, views: int, likes: int, comentarios: int, compartilhamentos: int}>

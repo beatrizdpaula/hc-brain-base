@@ -8,6 +8,7 @@ import {
     carregarYoutubeAnalytics,
     desconectarYoutubeAnalytics,
     type IdeiaVideo,
+    type InscritosMes,
     type PontoSerie,
     type ResumoMarketing,
     type VideoRanking,
@@ -47,6 +48,7 @@ const ordenacaoConteudo = selecao("marketingContentSort");
 const buscaIdeia = campo("marketingIdeaSearch");
 const filtroCanalIdeia = selecao("marketingIdeaChannel");
 const filtroStatusIdeia = selecao("marketingIdeaStatus");
+const filtroAnoInscritos = selecao("ytSubsYear");
 
 const periodos = await carregarPeriodosMarketing();
 const rotulosPeriodo = new Map(periodos.map((periodo) => [periodo.id, periodo.rotulo]));
@@ -513,6 +515,101 @@ function renderMetricas(): void {
         .join("");
 }
 
+function rotuloMesInscritos(periodo: string, formato: "long" | "short"): string {
+    const [ano, mes] = periodo.split("-").map(Number);
+    const nome = new Date(ano, mes - 1, 1)
+        .toLocaleDateString("pt-BR", { month: formato })
+        .replace(".", "");
+
+    return formato === "long" ? `${capital(nome)} de ${ano}` : capital(nome);
+}
+
+function saldoComSinal(valor: number): string {
+    return `${valor > 0 ? "+" : valor < 0 ? "−" : ""}${formatarNumero(Math.abs(valor))}`;
+}
+
+function preencherAnosInscritos(meses: InscritosMes[]): void {
+    const anos = [...new Set(meses.map((mes) => mes.periodo.slice(0, 4)))].reverse();
+    const escolhido = filtroAnoInscritos.value;
+
+    filtroAnoInscritos.innerHTML =
+        `<option value="">Todo o período</option>` +
+        anos.map((ano) => `<option value="${ano}">${ano}</option>`).join("");
+    filtroAnoInscritos.value = anos.includes(escolhido) ? escolhido : "";
+    filtroAnoInscritos.disabled = anos.length === 0;
+}
+
+function renderInscritosYoutube(): void {
+    const todos = resumoAtual?.inscritosYoutube ?? [];
+    const ano = filtroAnoInscritos.value;
+    const meses = ano ? todos.filter((mes) => mes.periodo.startsWith(ano)) : todos;
+    const ganhos = meses.reduce((soma, mes) => soma + mes.ganhos, 0);
+    const perdidos = meses.reduce((soma, mes) => soma + mes.perdidos, 0);
+    const saldo = ganhos - perdidos;
+    const resumo = porId("ytSubsSummary");
+    const grafico = porId("ytSubsChart");
+
+    if (!todos.length) {
+        resumo.hidden = true;
+        grafico.closest<HTMLElement>(".mkt-subs-chart-wrap")!.hidden = true;
+        porId("ytSubsRows").innerHTML =
+            `<tr><td class="mkt-empty-cell" colspan="5">Sem histórico de inscritos ainda. Conecte o YouTube Insights e rode a sync de Marketing.</td></tr>`;
+        porId("ytSubsCount").textContent = "";
+        return;
+    }
+
+    resumo.hidden = false;
+    grafico.closest<HTMLElement>(".mkt-subs-chart-wrap")!.hidden = false;
+
+    resumo.innerHTML = [
+        ["Ganhos", formatarNumero(ganhos), "user-plus", "up"],
+        ["Perdidos", formatarNumero(perdidos), "user-minus", "down"],
+        ["Saldo", saldoComSinal(saldo), "users", saldo > 0 ? "up" : saldo < 0 ? "down" : ""],
+    ]
+        .map(
+            ([rotulo, valor, glyph, tendencia]) =>
+                `<div class="mkt-secondary-metric"><span>${wrapIcone(glyph as "user-plus" | "user-minus" | "users")}${rotulo}</span><strong class="mkt-subs-${tendencia}">${valor}</strong></div>`,
+        )
+        .join("");
+
+    const maximo = Math.max(1, ...meses.map((mes) => Math.max(mes.ganhos, mes.perdidos)));
+    grafico.innerHTML = meses
+        .map((mes) => {
+            const dica = `${rotuloMesInscritos(mes.periodo, "long")}: +${formatarNumero(mes.ganhos)} ganhos, −${formatarNumero(mes.perdidos)} perdidos`;
+            const marcaAno = mes.periodo.endsWith("-01") || mes === meses[0]
+                ? `<span class="mkt-subs-year">${mes.periodo.slice(0, 4)}</span>`
+                : "";
+
+            return `<div class="mkt-subs-col${mes.periodo === mesAtual ? " current" : ""}" title="${escapar(dica)}">
+          <span class="mkt-subs-bar gain" style="height:${(mes.ganhos / maximo) * 100}%"></span>
+          <span class="mkt-subs-bar loss" style="height:${(mes.perdidos / maximo) * 100}%"></span>
+          ${marcaAno}
+        </div>`;
+        })
+        .join("");
+
+    porId("ytSubsRows").innerHTML = [...meses]
+        .reverse()
+        .map((mes) => {
+            const tendencia = mes.saldo > 0 ? "up" : mes.saldo < 0 ? "down" : "";
+            const parcial =
+                mes.periodo === mesAtual
+                    ? ` <span class="mkt-partial-pill"><span class="mkt-status-dot"></span>Parcial</span>`
+                    : "";
+
+            return `<tr>
+          <td>${escapar(rotuloMesInscritos(mes.periodo, "long"))}${parcial}</td>
+          <td class="number mkt-subs-up">${mes.ganhos ? `+${formatarNumero(mes.ganhos)}` : "0"}</td>
+          <td class="number mkt-subs-down">${mes.perdidos ? `−${formatarNumero(mes.perdidos)}` : "0"}</td>
+          <td class="number mkt-subs-${tendencia}">${saldoComSinal(mes.saldo)}</td>
+          <td class="number">${formatarNumero(mes.total)}</td>
+        </tr>`;
+        })
+        .join("");
+
+    porId("ytSubsCount").textContent = `${meses.length} ${meses.length === 1 ? "mês" : "meses"} · desde ${rotuloMesInscritos(todos[0].periodo, "long")}`;
+}
+
 type ConteudoLinha = VideoRanking & { canal: "yt" | "ig" };
 
 function conteudosDoResumo(): ConteudoLinha[] {
@@ -825,6 +922,7 @@ function renderPainel(): void {
         : `YouTube Data API (fallback) · período ${rotuloCompleto(resumoAtual.periodo)}`;
 
     renderMetricas();
+    renderInscritosYoutube();
     renderConteudos();
     renderIdeias();
     graficos.forEach((grafico) => grafico.draw());
@@ -899,11 +997,14 @@ async function carregarEExibir(): Promise<void> {
         porId("marketingIdeas").innerHTML =
             `<tr><td class="mkt-empty-cell" colspan="5">Nenhuma ideia na fila.</td></tr>`;
         porId("marketingPeriodNote").textContent = "Nenhuma métrica sincronizada ainda.";
+        preencherAnosInscritos([]);
+        renderInscritosYoutube();
         return;
     }
 
     resumoAtual = await carregarMarketing(obterSecao("marketing").periodo);
     filtroPeriodo.value = resumoAtual.periodo;
+    preencherAnosInscritos(resumoAtual.inscritosYoutube ?? []);
     aplicarLinks(resumoAtual);
     renderPainel();
 }
@@ -915,6 +1016,11 @@ filtroPeriodo.addEventListener("change", () =>
 compararInput.addEventListener("change", () => {
     estado.compare = compararInput.checked;
     renderPainel();
+});
+
+filtroAnoInscritos.addEventListener("change", () => {
+    renderInscritosYoutube();
+    desenharIcones(porId("ytSubsSummary"));
 });
 
 ordenacaoConteudo.addEventListener("change", () => {

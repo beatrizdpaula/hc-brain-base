@@ -2,10 +2,12 @@
 
 namespace App\Support;
 
+use App\Models\InscricaoYoutubeMensal;
 use App\Models\MarketingConteudo;
 use App\Models\MarketingMetrica;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -205,6 +207,13 @@ final class MarketingMetricasSync
                 $periodos++;
             }
 
+            try {
+                self::sincronizarInscritosMensais($token, $channelId, $agora, $mensais);
+            } catch (Throwable $erro) {
+                // O histórico de inscritos é à parte: falhar aqui mantém o último gravado.
+                report($erro);
+            }
+
             $conta->update(['sincronizada_em' => now(), 'erro' => null]);
 
             return ['periodos' => $periodos, 'aviso' => null];
@@ -216,6 +225,55 @@ final class MarketingMetricasSync
                 'aviso' => 'YouTube Insights: '.$erro->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Inscritos ganhos/perdidos de cada mês desde a criação do canal. Os meses
+     * fechados vêm de um relatório mensal; o mês corrente reaproveita os
+     * totais parciais já buscados para o painel.
+     *
+     * @param  list<array{periodo: string, inscritos_ganhos: int, inscritos_perdidos: int}>  $mensais
+     */
+    private static function sincronizarInscritosMensais(
+        string $token,
+        string $channelId,
+        Carbon $agora,
+        array $mensais,
+    ): void {
+        $criacao = YouTubeAnalytics::criacaoDoCanal($token, $channelId);
+        // Sem a data de criação, começa no lançamento do YouTube e corta os meses vazios.
+        $inicio = ($criacao ?? Carbon::create(2005, 4, 1))->copy()->startOfMonth();
+        $fimHistorico = $agora->copy()->startOfMonth()->subMonth();
+
+        $linhas = $inicio->lte($fimHistorico)
+            ? YouTubeAnalytics::inscritosMensais($token, $channelId, $inicio->toDateString(), $fimHistorico->toDateString())
+            : [];
+
+        $periodoAtual = $agora->format('Y-m');
+        $atual = collect($mensais)->firstWhere('periodo', $periodoAtual);
+        if (is_array($atual)) {
+            $linhas[] = [
+                'periodo' => $periodoAtual,
+                'ganhos' => $atual['inscritos_ganhos'],
+                'perdidos' => $atual['inscritos_perdidos'],
+            ];
+        }
+
+        while ($linhas !== [] && $linhas[0]['ganhos'] === 0 && $linhas[0]['perdidos'] === 0) {
+            array_shift($linhas);
+        }
+
+        if ($linhas === []) {
+            return;
+        }
+
+        DB::transaction(function () use ($linhas): void {
+            InscricaoYoutubeMensal::query()->delete();
+
+            foreach ($linhas as $linha) {
+                InscricaoYoutubeMensal::query()->create($linha);
+            }
+        });
     }
 
     /**

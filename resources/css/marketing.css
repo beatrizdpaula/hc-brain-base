@@ -581,6 +581,89 @@ html[data-tema="claro"] .marketing-page {
     margin-top: 18px;
 }
 
+.marketing-page .mkt-section .mkt-secondary-metrics {
+    margin: 0 20px 16px;
+}
+
+.marketing-page .mkt-subs-up {
+    color: var(--mkt-positive);
+}
+
+.marketing-page .mkt-subs-down {
+    color: var(--mkt-negative);
+}
+
+.marketing-page .mkt-subs-chart-wrap {
+    margin: 0 20px 18px;
+}
+
+.marketing-page .mkt-subs-chart {
+    display: flex;
+    align-items: stretch;
+    gap: 2px;
+    height: 180px;
+    margin-top: 10px;
+    padding-bottom: 18px;
+    overflow-x: auto;
+    background: linear-gradient(var(--border), var(--border)) center calc(50% - 9px) / 100% 1px no-repeat;
+}
+
+.marketing-page .mkt-subs-col {
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    flex: 1 0 6px;
+    max-width: 28px;
+    border-radius: 3px;
+}
+
+.marketing-page .mkt-subs-col:hover {
+    background: var(--mkt-subtle);
+}
+
+.marketing-page .mkt-subs-bar {
+    display: block;
+    width: 100%;
+    min-height: 0;
+}
+
+.marketing-page .mkt-subs-bar.gain {
+    align-self: end;
+    border-radius: 3px 3px 0 0;
+    background: var(--mkt-positive);
+    opacity: 0.75;
+}
+
+.marketing-page .mkt-subs-bar.loss {
+    align-self: start;
+    border-radius: 0 0 3px 3px;
+    background: var(--mkt-negative);
+    opacity: 0.75;
+}
+
+.marketing-page .mkt-subs-col.current .mkt-subs-bar {
+    opacity: 1;
+}
+
+.marketing-page .mkt-subs-year {
+    position: absolute;
+    left: 0;
+    bottom: -18px;
+    font-size: 9px;
+    color: var(--mkt-muted);
+    white-space: nowrap;
+}
+
+.marketing-page .mkt-subs-table-wrap {
+    max-height: 420px;
+}
+
+.marketing-page .mkt-subs-table-wrap thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
 .marketing-page .mkt-section-header {
     display: flex;
     flex-wrap: wrap;
