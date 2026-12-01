@@ -106,6 +106,11 @@ class TelaController extends Controller
         return view('telas.processos');
     }
 
+    public function relatorios(): View
+    {
+        return view('telas.relatorios');
+    }
+
     /**
      * O perfil é sempre o de quem está logado: não há id na rota, então não
      * há como pedir o cadastro de outra pessoa por aqui.

@@ -21,6 +21,7 @@ const TELAS = [
   "financeiro",
   "projetos",
   "processos",
+  "relatorios",
   "perfil",
 ];
 

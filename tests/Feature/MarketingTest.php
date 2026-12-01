@@ -55,6 +55,29 @@ class MarketingTest extends TestCase
             ]);
     }
 
+    public function test_serie_estima_inscritos_do_mes_antigo_gravado_sem_total(): void
+    {
+        MarketingMetrica::query()->where('plataforma', 'youtube')->delete();
+        MarketingMetrica::query()->create([
+            'periodo' => '2026-10', 'plataforma' => 'youtube', 'views' => 49,
+            'likes' => 0, 'comentarios' => 0, 'compartilhamentos' => 0,
+            'inscritos_ou_alcance' => 3, 'seguidores' => 0,
+        ]);
+        MarketingMetrica::query()->create([
+            'periodo' => '2026-11', 'plataforma' => 'youtube', 'views' => 187,
+            'likes' => 4, 'comentarios' => 0, 'compartilhamentos' => 5,
+            'inscritos_ou_alcance' => 2, 'seguidores' => 170,
+        ]);
+
+        $this->actingAs(User::firstOrFail())
+            ->getJson('/api/marketing/2026-11')
+            ->assertOk()
+            ->assertJsonPath('serieYoutube.4.periodo', '2026-10')
+            ->assertJsonPath('serieYoutube.4.audiencia', 168)
+            ->assertJsonPath('serieYoutube.3.audiencia', 0)
+            ->assertJsonPath('serieYoutube.5.audiencia', 170);
+    }
+
     private function administrador(): User
     {
         return User::create([
@@ -283,7 +306,8 @@ class MarketingTest extends TestCase
             'periodo' => '2026-10',
             'plataforma' => 'youtube',
             'views' => 12,
-            'seguidores' => 0,
+            // 170 de agora, menos o líquido de novembro (18 ganhos − 2 perdidos).
+            'seguidores' => 154,
         ]);
 
         $this->assertDatabaseHas('marketing_conteudos', [
@@ -325,7 +349,73 @@ class MarketingTest extends TestCase
             ->assertJsonPath('inscritosYoutube.0.periodo', '2019-04')
             ->assertJsonPath('inscritosYoutube.1.saldo', 2)
             ->assertJsonPath('inscritosYoutube.2.saldo', 16)
-            ->assertJsonPath('inscritosYoutube.2.total', 23);
+            ->assertJsonPath('inscritosYoutube.2.total', 23)
+            ->assertJsonPath('serieYoutube.4.periodo', '2026-10')
+            ->assertJsonPath('serieYoutube.4.audiencia', 154)
+            ->assertJsonPath('serieYoutube.5.audiencia', 170);
+    }
+
+    public function test_sync_youtube_analytics_no_ultimo_dia_do_mes_mantem_o_mes_anterior_e_o_corrente(): void
+    {
+        $this->travelTo('2026-11-30 15:30:00');
+
+        config([
+            'hc.marketing.youtube_channel_id' => 'UC5Evg8Q8ZMf1fm91vHPJ-mw',
+            'hc.marketing.instagram_access_token' => null,
+            'hc.marketing.instagram_user_id' => null,
+            'services.google.client_id' => 'cliente',
+            'services.google.client_secret' => 'segredo',
+        ]);
+
+        ContaYoutubeAnalytics::create([
+            'email' => 'canal@hc.com.br',
+            'nome' => 'HC Canal',
+            'channel_id' => 'UC5Evg8Q8ZMf1fm91vHPJ-mw',
+            'refresh_token' => 'refresh-canal',
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'acesso-analytics']),
+            'youtubeanalytics.googleapis.com/v2/reports*' => function ($request) {
+                $query = [];
+                parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+                if (($query['dimensions'] ?? '') === 'month') {
+                    $this->assertSame('2026-10-01', $query['endDate'] ?? null);
+
+                    return Http::response(['rows' => [['2026-10', 49, 3, 0, 0, 3, 0]]]);
+                }
+
+                if (($query['dimensions'] ?? '') === 'video') {
+                    return Http::response(['rows' => []]);
+                }
+
+                $this->assertSame('2026-11-01', $query['startDate'] ?? null);
+                $this->assertSame('2026-11-30', $query['endDate'] ?? null);
+
+                return Http::response(['rows' => [[20, 1, 0, 0, 0, 0]]]);
+            },
+            'www.googleapis.com/youtube/v3/channels*' => Http::response([
+                'items' => [['statistics' => ['subscriberCount' => '170']]],
+            ]),
+            'www.googleapis.com/youtube/v3/videos*' => Http::response(['items' => []]),
+        ]);
+
+        $this->artisan('hc:sincronizar-marketing')->assertSuccessful();
+
+        $this->assertDatabaseHas('marketing_metricas', [
+            'periodo' => '2026-10',
+            'plataforma' => 'youtube',
+            'views' => 49,
+            'seguidores' => 170,
+        ]);
+        $this->assertDatabaseHas('marketing_metricas', [
+            'periodo' => '2026-11',
+            'plataforma' => 'youtube',
+            'views' => 20,
+            'seguidores' => 170,
+        ]);
     }
 
     public function test_cria_atualiza_e_exclui_ideia(): void

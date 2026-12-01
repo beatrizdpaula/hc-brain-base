@@ -66,6 +66,8 @@ APACHE_PID=$!
     if [ -f /app/storage/app/colaboradores.xlsx ]; then
         runuser -u www-data --preserve-environment -- php artisan hc:importar-colaboradores || true
     fi
+    # Cada deploy já regrava o histórico do Marketing, sem esperar a rodada das 7h.
+    runuser -u www-data --preserve-environment -- php artisan hc:sincronizar-marketing || true
 ) &
 
 # No plano free o Web dorme sem tráfego e mata processos em background.

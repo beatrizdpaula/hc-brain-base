@@ -60,6 +60,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/financeiro', [TelaController::class, 'financeiro'])->name('financeiro');
     Route::get('/projetos', [TelaController::class, 'projetos'])->name('projetos');
     Route::get('/processos', [TelaController::class, 'processos'])->name('processos');
+    Route::get('/relatorios', [TelaController::class, 'relatorios'])->name('relatorios');
     Route::get('/perfil', [TelaController::class, 'perfil'])->name('perfil');
 
     Route::get('/google/conectar', [GoogleController::class, 'conectar'])->name('google.conectar');
@@ -109,6 +110,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/projetos', [Api\ProjetoController::class, 'store']);
         Route::put('/projetos/{projeto}', [Api\ProjetoController::class, 'update']);
         Route::delete('/projetos/{projeto}', [Api\ProjetoController::class, 'destroy']);
+
+        Route::get('/relatorios', [Api\SolicitacaoRelatorioController::class, 'index']);
+        Route::post('/relatorios', [Api\SolicitacaoRelatorioController::class, 'store']);
+        Route::put('/relatorios/{solicitacao}', [Api\SolicitacaoRelatorioController::class, 'update']);
+        Route::delete('/relatorios/{solicitacao}', [Api\SolicitacaoRelatorioController::class, 'destroy']);
 
         Route::get('/processos', [Api\ProcessoController::class, 'index']);
         Route::post('/processos', [Api\ProcessoController::class, 'store']);

@@ -236,6 +236,28 @@ class MarketingController extends Controller
             }
         }
 
+        return $plataforma === 'youtube' ? self::estimarInscritosAntigos($meses) : $meses;
+    }
+
+    /**
+     * Mês gravado antes da sync guardar o total fica com 0. Até a próxima sync,
+     * o total do mês seguinte menos os ganhos dele dá o fim do mês (sem as perdas,
+     * que o banco não guarda).
+     *
+     * @param  list<array{periodo: string, rotulo: string, views: int, ganho: int, audiencia: int, saldo: int}>  $meses
+     * @return list<array{periodo: string, rotulo: string, views: int, ganho: int, audiencia: int, saldo: int}>
+     */
+    private static function estimarInscritosAntigos(array $meses): array
+    {
+        for ($i = count($meses) - 2; $i >= 0; $i--) {
+            $seguinte = $meses[$i + 1];
+            $temDados = $meses[$i]['views'] > 0 || $meses[$i]['ganho'] > 0;
+
+            if ($meses[$i]['audiencia'] === 0 && $temDados && $seguinte['audiencia'] > 0) {
+                $meses[$i]['audiencia'] = max(0, $seguinte['audiencia'] - $seguinte['ganho']);
+            }
+        }
+
         return $meses;
     }
 
