@@ -131,6 +131,48 @@
       </article>
     </section>
 
+    <section class="mkt-panel mkt-section" aria-labelledby="yt-subs-title">
+      <header class="mkt-section-header">
+        <div class="mkt-channel-brand">
+          <span class="mkt-channel-logo youtube"><i data-lucide="users" class="mkt-icon" aria-hidden="true"></i></span>
+          <div>
+            <h2 id="yt-subs-title">Inscritos do YouTube por mês</h2>
+            <p>Quantos inscritos entraram e saíram do canal em cada mês, em todo o período (YouTube Insights).</p>
+          </div>
+        </div>
+        <label class="mkt-row-start">
+          <span class="mkt-field-label">Ano</span>
+          <select id="ytSubsYear" class="mkt-select" aria-label="Ano dos inscritos"></select>
+        </label>
+      </header>
+      <div class="mkt-secondary-metrics" id="ytSubsSummary"></div>
+      <div class="mkt-subs-chart-wrap">
+        <span class="mkt-chart-legend">
+          <span><i class="mkt-legend-mark" style="background:var(--mkt-positive)"></i>Ganhos</span>
+          <span><i class="mkt-legend-mark" style="background:var(--mkt-negative)"></i>Perdidos</span>
+        </span>
+        <div class="mkt-subs-chart" id="ytSubsChart" role="img" aria-label="Inscritos ganhos e perdidos por mês"></div>
+      </div>
+      <div class="mkt-table-wrap mkt-subs-table-wrap">
+        <table class="mkt-table" aria-labelledby="yt-subs-title">
+          <thead>
+            <tr>
+              <th>Mês</th>
+              <th class="number">Ganhos</th>
+              <th class="number">Perdidos</th>
+              <th class="number">Saldo</th>
+              <th class="number">Total no fim do mês</th>
+            </tr>
+          </thead>
+          <tbody id="ytSubsRows"></tbody>
+        </table>
+      </div>
+      <footer class="mkt-table-footer">
+        <span id="ytSubsCount" role="status"></span>
+        <span>O total soma os saldos desde a criação do canal; o mês atual é parcial até a última sync.</span>
+      </footer>
+    </section>
+
     <section class="mkt-panel mkt-section" aria-labelledby="content-title">
       <header class="mkt-section-header">
         <div>
