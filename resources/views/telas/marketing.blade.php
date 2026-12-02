@@ -140,10 +140,17 @@
             <p>Quantos inscritos entraram e saíram do canal em cada mês, em todo o período (YouTube Insights).</p>
           </div>
         </div>
-        <label class="mkt-row-start">
-          <span class="mkt-field-label">Ano</span>
-          <select id="ytSubsYear" class="mkt-select" aria-label="Ano dos inscritos"></select>
-        </label>
+        <div class="mkt-row-start">
+          <label class="mkt-row-start">
+            <span class="mkt-field-label">Ano</span>
+            <select id="ytSubsYear" class="mkt-select" aria-label="Ano dos inscritos"></select>
+          </label>
+          <div class="mkt-segmented" role="group" aria-label="Meses na tabela de inscritos">
+            <button type="button" data-subs-limit="6" aria-pressed="true">6 meses</button>
+            <button type="button" data-subs-limit="12" aria-pressed="false">12 meses</button>
+            <button type="button" data-subs-limit="0" aria-pressed="false">Todos</button>
+          </div>
+        </div>
       </header>
       <div class="mkt-secondary-metrics" id="ytSubsSummary"></div>
       <div class="mkt-subs-chart-wrap">

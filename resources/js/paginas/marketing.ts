@@ -64,6 +64,7 @@ const estado = {
     contentChannel: "all" as "all" | "yt" | "ig",
     contentFormat: "all" as "all" | "video" | "short",
     sort: "views" as "views" | "likes" | "engagement",
+    subsLimit: 6 as 0 | 6 | 12,
 };
 
 let resumoAtual: ResumoMarketing | null = null;
@@ -642,7 +643,9 @@ function renderInscritosYoutube(): void {
                   ? `<span class="mkt-subs-label">${mes.periodo.slice(0, 4)}</span>`
                   : "";
 
-            return `<div class="mkt-subs-col${mes.periodo === mesAtual ? " current" : ""}" title="${escapar(dica)}">
+            const inicioDeAno = !ano && indice > 0 && mes.periodo.endsWith("-01");
+
+            return `<div class="mkt-subs-col${mes.periodo === mesAtual ? " current" : ""}${inicioDeAno ? " year-start" : ""}" title="${escapar(dica)}">
           <span class="mkt-subs-bar gain" style="height:${(mes.ganhos / maximo) * 100}%"></span>
           <span class="mkt-subs-bar loss" style="height:${(mes.perdidos / maximo) * 100}%"></span>
           ${marca}
@@ -650,8 +653,10 @@ function renderInscritosYoutube(): void {
         })
         .join("");
 
-    porId("ytSubsRows").innerHTML = [...meses]
-        .reverse()
+    const linhas = [...meses].reverse();
+    const visiveis = estado.subsLimit ? linhas.slice(0, estado.subsLimit) : linhas;
+
+    porId("ytSubsRows").innerHTML = visiveis
         .map((mes) => {
             const tendencia = mes.saldo > 0 ? "up" : mes.saldo < 0 ? "down" : "";
             const parcial =
@@ -669,7 +674,15 @@ function renderInscritosYoutube(): void {
         })
         .join("");
 
-    porId("ytSubsCount").textContent = `${meses.length} ${meses.length === 1 ? "mês" : "meses"} · desde ${rotuloMesInscritos(todos[0].periodo, "long")}`;
+    const quantidade =
+        visiveis.length < meses.length
+            ? `Mostrando ${visiveis.length} de ${meses.length} meses`
+            : `${meses.length} ${meses.length === 1 ? "mês" : "meses"}`;
+    porId("ytSubsCount").textContent = `${quantidade} · desde ${rotuloMesInscritos(todos[0].periodo, "long")}`;
+
+    document.querySelectorAll<HTMLButtonElement>("[data-subs-limit]").forEach((botao) => {
+        botao.setAttribute("aria-pressed", String(Number(botao.dataset.subsLimit) === estado.subsLimit));
+    });
 }
 
 type ConteudoLinha = VideoRanking & { canal: "yt" | "ig" };
@@ -1139,6 +1152,14 @@ document.querySelectorAll<HTMLButtonElement>("[data-content-channel]").forEach((
         estado.contentChannel = botao.dataset.contentChannel as typeof estado.contentChannel;
         renderConteudos();
         desenharIcones(porId("marketingContents"));
+    });
+});
+
+document.querySelectorAll<HTMLButtonElement>("[data-subs-limit]").forEach((botao) => {
+    botao.addEventListener("click", () => {
+        estado.subsLimit = Number(botao.dataset.subsLimit) as typeof estado.subsLimit;
+        renderInscritosYoutube();
+        desenharIcones(porId("ytSubsSummary"));
     });
 });
 
