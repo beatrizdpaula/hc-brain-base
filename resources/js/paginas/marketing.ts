@@ -643,7 +643,9 @@ function renderInscritosYoutube(): void {
                   ? `<span class="mkt-subs-label">${mes.periodo.slice(0, 4)}</span>`
                   : "";
 
-            return `<div class="mkt-subs-col${mes.periodo === mesAtual ? " current" : ""}" title="${escapar(dica)}">
+            const inicioDeAno = !ano && indice > 0 && mes.periodo.endsWith("-01");
+
+            return `<div class="mkt-subs-col${mes.periodo === mesAtual ? " current" : ""}${inicioDeAno ? " year-start" : ""}" title="${escapar(dica)}">
           <span class="mkt-subs-bar gain" style="height:${(mes.ganhos / maximo) * 100}%"></span>
           <span class="mkt-subs-bar loss" style="height:${(mes.perdidos / maximo) * 100}%"></span>
           ${marca}

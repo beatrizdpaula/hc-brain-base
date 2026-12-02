@@ -667,6 +667,22 @@ html[data-tema="claro"] .marketing-page {
     white-space: nowrap;
 }
 
+.marketing-page .mkt-subs-col.year-start::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: -18px;
+    left: -2px;
+    width: 1px;
+    background: var(--mkt-muted);
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.marketing-page .mkt-subs-col.year-start .mkt-subs-label {
+    left: 4px;
+}
+
 .marketing-page .mkt-subs-label.month {
     left: 50%;
     transform: translateX(-50%);
