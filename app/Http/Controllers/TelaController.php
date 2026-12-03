@@ -50,6 +50,13 @@ class TelaController extends Controller
         return view('telas.treinamentos');
     }
 
+    public function gestao(Request $request): View
+    {
+        abort_unless($request->user()->acessaGestaoEstrategica(), 403, 'Só administradores e gestores veem a Gestão estratégica.');
+
+        return view('telas.gestao');
+    }
+
     public function clientes(): View
     {
         return view('telas.clientes');

@@ -20,7 +20,7 @@ final class Bootstrap
                 'perfil' => $usuario->perfil,
                 'iniciais' => $usuario->iniciais,
             ],
-            'paginas' => Telas::MENU,
+            'paginas' => Telas::menuPara($usuario),
             'auxiliares' => Telas::AUXILIARES,
             'contadores' => Contadores::todos(),
         ];
