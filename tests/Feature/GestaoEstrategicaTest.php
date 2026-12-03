@@ -90,6 +90,10 @@ class GestaoEstrategicaTest extends TestCase
         $this->reuniao($ativa, '2026-11-20', 'Agendada');
         $this->reuniao($nova, '2026-11-10', 'Concluída');
         $this->reuniao($nova, '2026-10-10', 'Concluída');
+        $this->reuniao($nova, '2026-11-12', 'Agendada');
+        $this->reuniao($nova, '2026-11-08', 'Cancelada');
+        $this->reuniao($nova, '2026-11-15', 'Agendada', '08:00');
+        $this->reuniao($nova, '2026-11-15', 'Agendada', '23:00');
 
         SolicitacaoRelatorio::factory()->entregue()->create();
         SolicitacaoRelatorio::factory()->atrasada()->create();
@@ -118,7 +122,7 @@ class GestaoEstrategicaTest extends TestCase
             ->assertJsonPath('marketing.views.anterior', 500)
             ->assertJsonPath('marketing.seguidores.youtube', 171)
             ->assertJsonPath('marketing.seguidores.instagram', 6351)
-            ->assertJsonPath('operacao.reunioes.atual', 2)
+            ->assertJsonPath('operacao.reunioes.atual', 4)
             ->assertJsonPath('operacao.reunioes.anterior', 1)
             ->assertJsonPath('operacao.relatoriosEntregues.atual', 2)
             ->assertJsonPath('operacao.relatoriosAtrasados', 1)
@@ -186,12 +190,13 @@ class GestaoEstrategicaTest extends TestCase
         ]);
     }
 
-    private function reuniao(Empresa $empresa, string $data, string $status): void
+    private function reuniao(Empresa $empresa, string $data, string $status, ?string $horario = null): void
     {
         Reuniao::query()->create([
             'empresa_id' => $empresa->id,
             'tipo' => 'Alinhamento',
             'data' => $data,
+            'horario' => $horario,
             'responsavel' => 'Beatriz',
             'participantes' => [],
             'resumo' => '',

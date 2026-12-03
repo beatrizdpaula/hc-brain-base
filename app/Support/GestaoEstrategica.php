@@ -101,16 +101,7 @@ final class GestaoEstrategica
                     ->all(),
             ],
             'operacao' => [
-                'reunioes' => self::indicador(
-                    self::contarPorMes(
-                        Reuniao::query()
-                            ->where('status', 'Concluída')
-                            ->whereBetween('data', self::intervalo($meses))
-                            ->pluck('data'),
-                    ),
-                    $meses,
-                    $anterior,
-                ),
+                'reunioes' => self::indicador(self::reunioesRealizadasPorMes($meses), $meses, $anterior),
                 'relatoriosEntregues' => self::indicador(
                     self::contarPorMes(
                         SolicitacaoRelatorio::query()
@@ -195,6 +186,30 @@ final class GestaoEstrategica
                 ->reject(fn (EmpresaFinanceiro $financeiro) => (int) $financeiro->total === 0
                     && $financeiro->desde->isSameDay($financeiro->updated_at))
                 ->pluck('desde'),
+        );
+    }
+
+    /**
+     * A agenda grava "Agendada" e não muda o status depois que a reunião
+     * acontece, então vale o mesmo critério do Início: já passou e não foi
+     * cancelada, ou foi marcada como concluída.
+     *
+     * @param  list<string>  $meses
+     * @return array<string, int>
+     */
+    private static function reunioesRealizadasPorMes(array $meses): array
+    {
+        $agora = now(GoogleAgenda::FUSO);
+
+        return self::contarPorMes(
+            Reuniao::query()
+                ->where('status', '!=', 'Cancelada')
+                ->whereBetween('data', self::intervalo($meses))
+                ->get(['data', 'horario', 'status'])
+                ->filter(fn (Reuniao $reuniao) => $reuniao->status === 'Concluída'
+                    || $reuniao->data->toDateString() < $agora->toDateString()
+                    || ($reuniao->data->isSameDay($agora) && $reuniao->horario !== null && $reuniao->horario <= $agora->format('H:i')))
+                ->pluck('data'),
         );
     }
 
