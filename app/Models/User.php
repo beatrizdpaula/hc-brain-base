@@ -27,6 +27,9 @@ class User extends Authenticatable
 
     public const STATUS = ['Ativo', 'Inativo'];
 
+    /** Perfis que veem a Gestão estratégica: receita e carteira são números da diretoria. */
+    public const PERFIS_GESTAO = ['Administrador', 'Gestor'];
+
     protected function casts(): array
     {
         return [
@@ -39,6 +42,11 @@ class User extends Authenticatable
     public function ehAdministrador(): bool
     {
         return $this->perfil === 'Administrador';
+    }
+
+    public function acessaGestaoEstrategica(): bool
+    {
+        return in_array($this->perfil, self::PERFIS_GESTAO, true);
     }
 
     public function sofiaConversas(): HasMany

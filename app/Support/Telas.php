@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Models\User;
+
 /**
  * MAPA DAS TELAS
  * Fonte única para as rotas, o menu lateral, os atalhos do Início e
@@ -21,6 +23,7 @@ final class Telas
         ['id' => 'documentos', 'titulo' => 'Documentos', 'icone' => 'folder', 'grupo' => 'Navegação', 'rota' => '/documentos'],
         ['id' => 'sofia-ia', 'titulo' => 'Sofia IA', 'icone' => 'sparkles', 'grupo' => 'Navegação', 'rota' => '/sofia-ia'],
         ['id' => 'treinamentos', 'titulo' => 'Treinamentos', 'icone' => 'graduation-cap', 'grupo' => 'Navegação', 'rota' => '/treinamentos'],
+        ['id' => 'gestao', 'titulo' => 'Gestão estratégica', 'icone' => 'trending-up', 'grupo' => 'Gestão', 'rota' => '/gestao', 'perfis' => User::PERFIS_GESTAO],
         ['id' => 'clientes', 'titulo' => 'Empresas & clientes', 'icone' => 'building-2', 'grupo' => 'Banco de dados', 'rota' => '/clientes'],
         ['id' => 'usuarios', 'titulo' => 'Usuários', 'icone' => 'users', 'grupo' => 'Banco de dados', 'rota' => '/usuarios'],
         ['id' => 'comercial', 'titulo' => 'Comercial', 'icone' => 'layout-grid', 'grupo' => 'Banco de dados', 'rota' => '/comercial'],
@@ -62,6 +65,20 @@ final class Telas
             "resources/css/{$id}.css",
             "resources/js/paginas/{$id}.ts",
         ];
+    }
+
+    /**
+     * Menu de quem está logado. Uma tela com `perfis` só aparece para esses
+     * perfis; a rota e a API dela checam o mesmo perfil por conta própria.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function menuPara(User $usuario): array
+    {
+        return array_values(array_filter(
+            self::MENU,
+            fn (array $tela) => ! isset($tela['perfis']) || in_array($usuario->perfil, $tela['perfis'], true),
+        ));
     }
 
     /** @return array<string, mixed>|null */

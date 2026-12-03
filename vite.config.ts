@@ -12,6 +12,7 @@ const TELAS = [
   "documentos",
   "sofia-ia",
   "treinamentos",
+  "gestao",
   "clientes",
   "cliente",
   "usuarios",

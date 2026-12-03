@@ -109,6 +109,10 @@ export interface EstadoMarketing {
     periodo: string;
 }
 
+export interface EstadoGestao {
+    periodo: string;
+}
+
 export interface EstadoSofia {
     modo: ModoSofia;
     /** Id do modelo de IA escolhido (ChatGPT, Gemini…). */
@@ -130,6 +134,7 @@ export interface Estado {
     financeiro: EstadoFinanceiro;
     comercial: EstadoComercial;
     marketing: EstadoMarketing;
+    gestao: EstadoGestao;
     sofia: EstadoSofia;
 }
 
@@ -187,6 +192,8 @@ const ESTADO_PADRAO: Estado = {
     // Em branco, a tela de Comercial abre no mês mais recente que a base tem.
     comercial: { periodo: "" },
     marketing: { periodo: "" },
+    // Em branco, a Gestão estratégica abre no mês atual.
+    gestao: { periodo: "" },
     sofia: {
         modo: "search",
         modelo: "",

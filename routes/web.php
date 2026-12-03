@@ -51,6 +51,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/documentos', [TelaController::class, 'documentos'])->name('documentos');
     Route::get('/sofia-ia', [TelaController::class, 'sofiaIa'])->name('sofia-ia');
     Route::get('/treinamentos', [TelaController::class, 'treinamentos'])->name('treinamentos');
+    Route::get('/gestao', [TelaController::class, 'gestao'])->name('gestao');
     Route::get('/clientes', [TelaController::class, 'clientes'])->name('clientes');
     Route::get('/clientes/{empresa}', [TelaController::class, 'cliente'])->name('cliente');
     Route::get('/usuarios', [TelaController::class, 'usuarios'])->name('usuarios');
@@ -72,6 +73,8 @@ Route::middleware('auth')->group(function () {
     Route::prefix('api')->group(function () {
         Route::get('/contadores', [Api\ContadorController::class, 'index']);
         Route::get('/inicio', [Api\InicioController::class, 'index']);
+        Route::get('/gestao/periodos', [Api\GestaoController::class, 'periodos']);
+        Route::get('/gestao/{periodo}', [Api\GestaoController::class, 'show']);
         Route::get('/comercial', [Api\ComercialController::class, 'index']);
         Route::get('/comercial/{periodo}', [Api\ComercialController::class, 'show']);
         Route::get('/marketing/periodos', [Api\MarketingController::class, 'periodos']);
