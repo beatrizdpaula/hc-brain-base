@@ -18,21 +18,21 @@ final class Telas
 {
     /** Telas com entrada no menu lateral, na ordem em que aparecem. */
     public const MENU = [
-        ['id' => 'inicio', 'titulo' => 'Início', 'icone' => 'home', 'grupo' => 'Navegação', 'rota' => '/'],
-        ['id' => 'pesquisa', 'titulo' => 'Pesquisa', 'icone' => 'search', 'grupo' => 'Navegação', 'rota' => '/pesquisa'],
-        ['id' => 'documentos', 'titulo' => 'Documentos', 'icone' => 'folder', 'grupo' => 'Navegação', 'rota' => '/documentos'],
-        ['id' => 'sofia-ia', 'titulo' => 'Sofia IA', 'icone' => 'sparkles', 'grupo' => 'Navegação', 'rota' => '/sofia-ia'],
-        ['id' => 'treinamentos', 'titulo' => 'Treinamentos', 'icone' => 'graduation-cap', 'grupo' => 'Navegação', 'rota' => '/treinamentos'],
+        ['id' => 'inicio', 'titulo' => 'Início', 'icone' => 'home', 'grupo' => 'Geral', 'rota' => '/'],
+        ['id' => 'pesquisa', 'titulo' => 'Pesquisa', 'icone' => 'search', 'grupo' => 'Geral', 'rota' => '/pesquisa'],
+        ['id' => 'sofia-ia', 'titulo' => 'Sofia IA', 'icone' => 'sparkles', 'grupo' => 'Geral', 'rota' => '/sofia-ia'],
         ['id' => 'gestao', 'titulo' => 'Gestão estratégica', 'icone' => 'trending-up', 'grupo' => 'Gestão', 'rota' => '/gestao', 'perfis' => User::PERFIS_GESTAO],
-        ['id' => 'clientes', 'titulo' => 'Empresas & clientes', 'icone' => 'building-2', 'grupo' => 'Banco de dados', 'rota' => '/clientes'],
-        ['id' => 'usuarios', 'titulo' => 'Usuários', 'icone' => 'users', 'grupo' => 'Banco de dados', 'rota' => '/usuarios'],
-        ['id' => 'comercial', 'titulo' => 'Comercial', 'icone' => 'layout-grid', 'grupo' => 'Banco de dados', 'rota' => '/comercial'],
-        ['id' => 'marketing', 'titulo' => 'Marketing', 'icone' => 'megaphone', 'grupo' => 'Banco de dados', 'rota' => '/marketing'],
-        ['id' => 'reunioes', 'titulo' => 'Reuniões', 'icone' => 'calendar', 'grupo' => 'Banco de dados', 'rota' => '/reunioes', 'contador' => 'reunioes'],
-        ['id' => 'financeiro', 'titulo' => 'Financeiro geral', 'icone' => 'circle-dollar-sign', 'grupo' => 'Banco de dados', 'rota' => '/financeiro'],
-        ['id' => 'projetos', 'titulo' => 'Projetos', 'icone' => 'rocket', 'grupo' => 'Banco de dados', 'rota' => '/projetos'],
-        ['id' => 'processos', 'titulo' => 'Processos', 'icone' => 'settings', 'grupo' => 'Banco de dados', 'rota' => '/processos'],
-        ['id' => 'relatorios', 'titulo' => 'Solicitações de relatórios', 'icone' => 'clipboard-list', 'grupo' => 'Banco de dados', 'rota' => '/relatorios'],
+        ['id' => 'financeiro', 'titulo' => 'Financeiro geral', 'icone' => 'circle-dollar-sign', 'grupo' => 'Gestão', 'rota' => '/financeiro'],
+        ['id' => 'comercial', 'titulo' => 'Comercial', 'icone' => 'layout-grid', 'grupo' => 'Gestão', 'rota' => '/comercial'],
+        ['id' => 'marketing', 'titulo' => 'Marketing', 'icone' => 'megaphone', 'grupo' => 'Gestão', 'rota' => '/marketing'],
+        ['id' => 'clientes', 'titulo' => 'Empresas & clientes', 'icone' => 'building-2', 'grupo' => 'Clientes e operação', 'rota' => '/clientes'],
+        ['id' => 'reunioes', 'titulo' => 'Reuniões', 'icone' => 'calendar', 'grupo' => 'Clientes e operação', 'rota' => '/reunioes', 'contador' => 'reunioes'],
+        ['id' => 'projetos', 'titulo' => 'Projetos', 'icone' => 'rocket', 'grupo' => 'Clientes e operação', 'rota' => '/projetos'],
+        ['id' => 'processos', 'titulo' => 'Processos', 'icone' => 'settings', 'grupo' => 'Clientes e operação', 'rota' => '/processos'],
+        ['id' => 'relatorios', 'titulo' => 'Solicitações de relatórios', 'icone' => 'clipboard-list', 'grupo' => 'Clientes e operação', 'rota' => '/relatorios'],
+        ['id' => 'documentos', 'titulo' => 'Documentos', 'icone' => 'folder', 'grupo' => 'Conhecimento', 'rota' => '/documentos'],
+        ['id' => 'treinamentos', 'titulo' => 'Treinamentos', 'icone' => 'graduation-cap', 'grupo' => 'Conhecimento', 'rota' => '/treinamentos'],
+        ['id' => 'usuarios', 'titulo' => 'Usuários', 'icone' => 'users', 'grupo' => 'Administração', 'rota' => '/usuarios'],
     ];
 
     /** Telas que existem sem entrada no menu. */
