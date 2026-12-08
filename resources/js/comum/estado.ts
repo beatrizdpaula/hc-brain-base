@@ -113,6 +113,11 @@ export interface EstadoGestao {
     periodo: string;
 }
 
+export interface EstadoMenu {
+    /** Grupos da barra lateral que a pessoa deixou abertos, além do da tela atual. */
+    gruposAbertos: string[];
+}
+
 export interface EstadoSofia {
     modo: ModoSofia;
     /** Id do modelo de IA escolhido (ChatGPT, Gemini…). */
@@ -135,6 +140,7 @@ export interface Estado {
     comercial: EstadoComercial;
     marketing: EstadoMarketing;
     gestao: EstadoGestao;
+    menu: EstadoMenu;
     sofia: EstadoSofia;
 }
 
@@ -194,6 +200,7 @@ const ESTADO_PADRAO: Estado = {
     marketing: { periodo: "" },
     // Em branco, a Gestão estratégica abre no mês atual.
     gestao: { periodo: "" },
+    menu: { gruposAbertos: [] },
     sofia: {
         modo: "search",
         modelo: "",

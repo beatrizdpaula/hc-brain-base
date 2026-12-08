@@ -8,6 +8,7 @@
 
 import { APP, type SessaoUsuario } from "./bootstrap.ts";
 import { dado, porSeletor, talvez, todos } from "./dom.ts";
+import { atualizarSecao, obterSecao } from "./estado.ts";
 import { escapar } from "./formato.ts";
 import { desenharIcones, icone, iconeSeguro } from "./icones.ts";
 import { ligarInfos, montarModais } from "./modal.ts";
@@ -26,7 +27,11 @@ function montarMenu(ativo: string, usuario: SessaoUsuario): void {
     if (!sidebar) return;
 
     const numeros = APP.contadores;
-    let grupoAtual: string | null = null;
+    const abertos = new Set(obterSecao("menu").gruposAbertos);
+    const grupos = new Map<string, typeof PAGINAS>();
+    for (const pagina of PAGINAS) {
+        grupos.set(pagina.grupo, [...(grupos.get(pagina.grupo) ?? []), pagina]);
+    }
 
     const blocos = [
         `
@@ -46,26 +51,38 @@ function montarMenu(ativo: string, usuario: SessaoUsuario): void {
     `,
     ];
 
-    for (const pagina of PAGINAS) {
-        if (pagina.grupo !== grupoAtual) {
-            grupoAtual = pagina.grupo;
-            blocos.push(`<p class="menu-title">${escapar(grupoAtual)}</p>`);
-        }
+    [...grupos.entries()].forEach(([grupo, paginas], indice) => {
+        // O grupo da tela atual sempre abre: quem chega numa tela vê onde está.
+        const aberto = abertos.has(grupo) || paginas.some((pagina) => pagina.id === ativo);
+        const idItens = `menu-grupo-${indice}`;
 
-        const contador =
-            pagina.contador !== undefined
-                ? `<span class="nav-count">${numeros[pagina.contador]}</span>`
-                : "";
+        const itens = paginas.map((pagina) => {
+            const contador =
+                pagina.contador !== undefined
+                    ? `<span class="nav-count">${numeros[pagina.contador]}</span>`
+                    : "";
+
+            return `
+        <a class="nav-button${pagina.id === ativo ? " active" : ""}"
+           href="${caminhoDaPagina(pagina.id)}"
+           ${pagina.id === ativo ? 'aria-current="page"' : ""}>
+          ${iconeSeguro(pagina.icone)}
+          <span>${escapar(pagina.titulo)}</span>${contador}
+        </a>`;
+        });
 
         blocos.push(`
-      <a class="nav-button${pagina.id === ativo ? " active" : ""}"
-         href="${caminhoDaPagina(pagina.id)}"
-         ${pagina.id === ativo ? 'aria-current="page"' : ""}>
-        ${iconeSeguro(pagina.icone)}
-        <span>${escapar(pagina.titulo)}</span>${contador}
-      </a>
+      <div class="menu-group${aberto ? " open" : ""}">
+        <button type="button" class="menu-title" data-menu-grupo="${escapar(grupo)}"
+                aria-expanded="${aberto}" aria-controls="${idItens}">
+          <span>${escapar(grupo)}</span>
+          <span class="menu-group-count">${paginas.length}</span>
+          ${icone("chevron-right")}
+        </button>
+        <div class="menu-items" id="${idItens}"${aberto ? "" : " hidden"}>${itens.join("")}</div>
+      </div>
     `);
-    }
+    });
 
     // O bloco do usuário é o caminho natural para o próprio perfil: quem
     // procura os próprios dados clica no próprio nome.
@@ -91,6 +108,23 @@ function montarMenu(ativo: string, usuario: SessaoUsuario): void {
   `);
 
     sidebar.innerHTML = blocos.join("");
+
+    todos<HTMLButtonElement>("[data-menu-grupo]", sidebar).forEach((botao) => {
+        botao.addEventListener("click", () => {
+            const grupo = dado(botao, "menuGrupo");
+            const abrir = botao.getAttribute("aria-expanded") !== "true";
+
+            botao.setAttribute("aria-expanded", String(abrir));
+            botao.closest(".menu-group")?.classList.toggle("open", abrir);
+            porSeletor(`#${botao.getAttribute("aria-controls")}`, sidebar).hidden = !abrir;
+
+            atualizarSecao("menu", ({ gruposAbertos }) => ({
+                gruposAbertos: abrir
+                    ? [...new Set([...gruposAbertos, grupo])]
+                    : gruposAbertos.filter((nome) => nome !== grupo),
+            }));
+        });
+    });
 }
 
 function montarTopbar(titulo: string, usuario: SessaoUsuario): void {

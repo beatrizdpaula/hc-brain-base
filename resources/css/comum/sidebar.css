@@ -99,18 +99,58 @@
 /* --------------------------------------------------------------------------
    NAVEGAÇÃO
    -------------------------------------------------------------------------- */
-.menu-title {
+.menu-group {
     flex-shrink: 0;
-    margin: var(--esp-5) var(--esp-3) var(--esp-2);
+}
+
+.menu-title {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-2);
+    width: 100%;
+    padding: var(--esp-2) var(--esp-3);
+    margin-bottom: 2px;
+    border: 0;
+    border-radius: var(--raio-sm);
+    background: transparent;
     color: var(--texto-fraco);
     font-size: var(--texto-xs);
     font-weight: var(--peso-forte);
     letter-spacing: 0.1em;
+    text-align: left;
     text-transform: uppercase;
+    cursor: pointer;
+    transition: var(--transicao);
 }
 
-.menu-title:first-of-type {
-    margin-top: 0;
+.menu-title:hover {
+    background: var(--surface-hover);
+    color: var(--texto-suave);
+}
+
+.menu-group.open .menu-title {
+    color: var(--roxo-claro);
+}
+
+.menu-group-count {
+    margin-left: auto;
+    color: var(--texto-fraco);
+    font-weight: var(--peso-medio);
+    letter-spacing: 0;
+}
+
+.menu-title svg {
+    width: 14px;
+    height: 14px;
+    transition: transform 160ms ease;
+}
+
+.menu-group.open .menu-title svg {
+    transform: rotate(90deg);
+}
+
+.menu-items {
+    padding-bottom: var(--esp-2);
 }
 
 .nav-button {
