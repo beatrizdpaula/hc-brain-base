@@ -30,7 +30,7 @@ class AgendarScheduleTest extends TestCase
             ->assertSee('tarefa=schedule');
     }
 
-    public function test_tarefa_honorarios_aceita_e_responde_na_hora(): void
+    public function test_tarefa_honorarios_roda_na_requisicao_e_devolve_a_saida(): void
     {
         config(['hc.schedule_token' => 'segredo-de-teste']);
         Cache::flush();
@@ -45,13 +45,15 @@ class AgendarScheduleTest extends TestCase
 
         $this->get('/interno/agendar/segredo-de-teste?tarefa=honorarios')
             ->assertOk()
-            ->assertSee('segundo plano')
-            ->assertSee('tarefa=status');
+            ->assertSee('status=ok')
+            ->assertSee('Honorários: 1 empresa(s) atualizada(s)');
+
+        $this->assertNull(Cache::get('hc.interno.sync_running'));
 
         Mockery::close();
     }
 
-    public function test_tarefa_comercial_aceita_e_responde_na_hora(): void
+    public function test_tarefa_comercial_roda_na_requisicao_e_devolve_a_saida(): void
     {
         config(['hc.schedule_token' => 'segredo-de-teste']);
         Cache::flush();
@@ -66,13 +68,13 @@ class AgendarScheduleTest extends TestCase
 
         $this->get('/interno/agendar/segredo-de-teste?tarefa=comercial')
             ->assertOk()
-            ->assertSee('segundo plano')
-            ->assertSee('tarefa=status');
+            ->assertSee('status=ok')
+            ->assertSee('Comercial: 3 período(s) atualizado(s)');
 
         Mockery::close();
     }
 
-    public function test_tarefa_unir_empresas_aceita_e_roda_apos_a_resposta(): void
+    public function test_tarefa_unir_empresas_roda_na_hora_e_mostra_o_resultado(): void
     {
         config(['hc.schedule_token' => 'segredo-de-teste']);
         Cache::flush();
@@ -87,13 +89,26 @@ class AgendarScheduleTest extends TestCase
 
         $this->get('/interno/agendar/segredo-de-teste?tarefa=unir-empresas')
             ->assertOk()
-            ->assertSee('segundo plano')
-            ->assertSee('tarefa=status');
+            ->assertSee('status=ok')
+            ->assertSee('1 duplicata(s) unida(s) pelo CNPJ/CPF');
 
-        $this->assertStringContainsString('status=ok', (string) Cache::get('hc.interno.sync_status'));
         $this->assertNull(Cache::get('hc.interno.sync_running'));
 
         Mockery::close();
+    }
+
+    public function test_tarefa_liberar_solta_a_trava_presa(): void
+    {
+        config(['hc.schedule_token' => 'segredo-de-teste']);
+        Cache::flush();
+        Cache::put('hc.interno.sync_running', true, now()->addMinutes(30));
+        Cache::put('hc.interno.sync_status', "status=iniciando\n", now()->addHour());
+
+        $this->get('/interno/agendar/segredo-de-teste?tarefa=liberar')
+            ->assertOk()
+            ->assertSee('trava liberada');
+
+        $this->assertNull(Cache::get('hc.interno.sync_running'));
     }
 
     public function test_tarefa_status_mostra_cache(): void

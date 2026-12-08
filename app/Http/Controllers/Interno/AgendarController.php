@@ -15,9 +15,10 @@ use Throwable;
  * Acorda o Web free do Render e dispara o schedule (ou uma sync sob demanda).
  * Protegido por HC_SCHEDULE_TOKEN — sem o token certo responde 404.
  *
- * Syncs pesadas respondem na hora e rodam depois da resposta HTTP (evita 502
- * do proxy do Render). Não usam a fila `database`: no free não há worker, e a
- * tarefa ficava eternamente em "iniciando". O resultado fica em ?tarefa=status.
+ * No Render free não há worker de fila: tarefas leves rodam na própria
+ * requisição e devolvem a saída. Tarefas pesadas também rodam na requisição
+ * (com limite alto) — "depois da resposta" / terminating não executa no
+ * Apache/PHP-FPM do Render e a sync ficava em "iniciando" para sempre.
  *
  * ?tarefa=schedule        → php artisan schedule:run (padrão, para o cron-job.org)
  * ?tarefa=empresas        → hc:sincronizar-empresas
@@ -28,7 +29,8 @@ use Throwable;
  * ?tarefa=marketing       → hc:sincronizar-marketing (stub YT/IG)
  * ?tarefa=omie            → hc:sincronizar-omie
  * ?tarefa=tudo            → empresas + vínculos + honorários + comercial
- * ?tarefa=status          → resultado da última sync em segundo plano
+ * ?tarefa=status          → resultado da última sync
+ * ?tarefa=liberar         → solta trava presa em "iniciando"
  * ?tarefa=ip              → IP de saída do Render (Trusted Sources no DigitalOcean)
  */
 class AgendarController extends Controller
@@ -73,71 +75,69 @@ class AgendarController extends Controller
             return $this->texto(Cache::get(self::STATUS_KEY, "nenhuma sync registrada ainda\n"));
         }
 
+        if ($tarefa === 'liberar') {
+            Cache::forget(self::RUNNING_KEY);
+            $anterior = Cache::get(self::STATUS_KEY, '(vazio)');
+            Cache::put(
+                self::STATUS_KEY,
+                "status=liberada\nanterior:\n{$anterior}\n",
+                now()->addHours(6)
+            );
+
+            return $this->texto("trava liberada\nrode de novo ?tarefa=unir-empresas ou ?tarefa=empresas\n");
+        }
+
         $comandos = self::TAREFAS[$tarefa] ?? null;
 
         if ($comandos === null) {
             throw new NotFoundHttpException;
         }
 
-        // Leve: responde com a saída na hora (cron externo).
-        if ($tarefa === 'schedule') {
-            Artisan::call('schedule:run');
-
-            return $this->texto(
-                "tarefa=schedule\n".(trim(Artisan::output()) ?: 'schedule:run ok')
-            );
-        }
-
         if (Cache::get(self::RUNNING_KEY)) {
             return $this->texto(
                 "já existe uma sync em andamento\n".
-                "abra ?tarefa=status para acompanhar\n"
+                "abra ?tarefa=status para acompanhar\n".
+                "se estiver presa em iniciando, abra ?tarefa=liberar\n"
             );
         }
+
+        ignore_user_abort(true);
+        set_time_limit(300);
 
         Cache::put(self::RUNNING_KEY, true, now()->addMinutes(30));
         Cache::put(
             self::STATUS_KEY,
-            "tarefa={$tarefa}\nstatus=iniciando\ncomandos: ".implode(', ', $comandos)."\n",
+            "tarefa={$tarefa}\nstatus=rodando\ninicio=".now()->toIso8601String()."\ncomandos: ".implode(', ', $comandos)."\n",
             now()->addHours(6)
         );
 
-        $comandosParaRodar = $comandos;
-        $nomeTarefa = $tarefa;
+        $linhas = [
+            "tarefa={$tarefa}",
+            'status=rodando',
+            'inicio='.now()->toIso8601String(),
+            'comandos: '.implode(', ', $comandos),
+        ];
 
-        // Roda no mesmo processo após a resposta — sem fila, porque QUEUE_CONNECTION
-        // database no Render free não tem worker e a sync nunca saía de "iniciando".
-        app()->terminating(function () use ($comandosParaRodar, $nomeTarefa): void {
-            ignore_user_abort(true);
-            set_time_limit(300);
-
-            $linhas = ["tarefa={$nomeTarefa}", 'status=rodando', 'inicio='.now()->toIso8601String()];
-
-            try {
-                foreach ($comandosParaRodar as $comando) {
-                    $codigo = Artisan::call($comando);
-                    $saida = trim(Artisan::output());
-                    $linhas[] = "=== {$comando} (exit {$codigo}) ===";
-                    $linhas[] = $saida !== '' ? $saida : '(sem saída)';
-                    Cache::put(self::STATUS_KEY, implode("\n", $linhas)."\n", now()->addHours(6));
-                }
-                $linhas[] = 'status=ok';
-                $linhas[] = 'fim='.now()->toIso8601String();
-            } catch (Throwable $erro) {
-                $linhas[] = 'status=erro';
-                $linhas[] = 'ERRO: '.$erro->getMessage();
-            } finally {
+        try {
+            foreach ($comandos as $comando) {
+                $codigo = Artisan::call($comando);
+                $saida = trim(Artisan::output());
+                $linhas[] = "=== {$comando} (exit {$codigo}) ===";
+                $linhas[] = $saida !== '' ? $saida : '(sem saída)';
                 Cache::put(self::STATUS_KEY, implode("\n", $linhas)."\n", now()->addHours(6));
-                Cache::forget(self::RUNNING_KEY);
             }
-        });
 
-        return $this->texto(
-            "tarefa={$tarefa}\n".
-            "status=aceita (rodando em segundo plano)\n".
-            "aguarde 2–5 minutos e abra:\n".
-            "?tarefa=status\n"
-        );
+            $linhas[] = 'status=ok';
+            $linhas[] = 'fim='.now()->toIso8601String();
+        } catch (Throwable $erro) {
+            $linhas[] = 'status=erro';
+            $linhas[] = 'ERRO: '.$erro->getMessage();
+        } finally {
+            Cache::put(self::STATUS_KEY, implode("\n", $linhas)."\n", now()->addHours(6));
+            Cache::forget(self::RUNNING_KEY);
+        }
+
+        return $this->texto(implode("\n", $linhas)."\n");
     }
 
     private function ipDeSaida(): Response
