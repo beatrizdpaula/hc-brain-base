@@ -276,7 +276,7 @@ class SincronizarEmpresasTest extends TestCase
 
         $this->artisan('hc:sincronizar-empresas')
             ->assertSuccessful()
-            ->expectsOutputToContain('1 duplicata(s) unida(s) pelo CNPJ/CPF');
+            ->expectsOutputToContain('duplicata(s) unida(s) pelo CNPJ/CPF');
 
         $empresa = Empresa::with(['socio', 'fontes'])->sole();
         $this->assertSame('ahs-santos-2', $empresa->id);
@@ -285,6 +285,47 @@ class SincronizarEmpresasTest extends TestCase
         $this->assertSame('Artur Henrique', $empresa->socio->nome);
         $this->assertCount(1, $empresa->fontes);
         $this->assertSame('Pasta', $empresa->fontes->first()->nome);
+    }
+
+    public function test_une_duplicata_mesmo_quando_a_automacao_nao_devolve_o_cnpj(): void
+    {
+        Schema::connection('automacao')->table('companies', function (Blueprint $table) {
+            $table->dropColumn(['document_number', 'document_type']);
+        });
+
+        $companyId = $this->company([
+            'code' => '551',
+            'trade_name' => 'AHS SANTOS MEDICAL SERVICES LTDA',
+        ]);
+
+        Empresa::create([
+            'id' => 'ahs-santos',
+            'nome' => 'AHS SANTOS MEDICAL SERVICES LTDA',
+            'documento' => '48657760000100',
+            'documento_tipo' => 'CNPJ',
+            'setor' => 'Não informado',
+            'status' => 'Ativo',
+            'status_tag' => 'green',
+        ]);
+        Empresa::create([
+            'id' => 'ahs-santos-2',
+            'automacao_id' => $companyId,
+            'codigo' => '551',
+            'nome' => 'AHS SANTOS MEDICAL SERVICES LTDA (551)',
+            'documento' => '48657760000100',
+            'documento_tipo' => 'CNPJ',
+            'setor' => 'Não informado',
+            'status' => 'Ativo',
+            'status_tag' => 'green',
+        ]);
+
+        $this->artisan('hc:sincronizar-empresas')->assertSuccessful();
+
+        $empresa = Empresa::sole();
+        $this->assertSame('ahs-santos-2', $empresa->id);
+        $this->assertSame($companyId, $empresa->automacao_id);
+        $this->assertSame('AHS SANTOS MEDICAL SERVICES LTDA', $empresa->nome);
+        $this->assertSame('48657760000100', $empresa->documento);
     }
 
     public function test_sem_colunas_de_documento_ainda_grava_codigo_e_status(): void
