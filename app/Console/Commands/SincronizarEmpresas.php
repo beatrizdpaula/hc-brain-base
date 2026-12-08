@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Empresa;
 use App\Models\Socio;
+use App\Support\EmpresasDuplicadasPorDocumento;
 use Database\Seeders\ImportEmpresasSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Database\ConnectionInterface;
@@ -11,7 +12,6 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use stdClass;
 
@@ -44,24 +44,7 @@ class SincronizarEmpresas extends Command
 
     private const NAO_INFORMADO = '—';
 
-    /** @var list<string> Tabelas com várias linhas por empresa. */
-    private const RELACOES_VARIAS = [
-        'fontes',
-        'receitas_mensais',
-        'transacoes',
-        'reunioes',
-        'empresa_treinamento',
-        'projetos',
-        'solicitacoes_relatorios',
-    ];
-
-    /** @var list<string> Tabelas 1:1 — se o destino já tem linha, a da origem some. */
-    private const RELACOES_UNICAS = [
-        'socios',
-        'empresa_financeiros',
-    ];
-
-    public function handle(): int
+    public function handle(EmpresasDuplicadasPorDocumento $duplicadas): int
     {
         try {
             $origem = DB::connection('automacao');
@@ -84,7 +67,7 @@ class SincronizarEmpresas extends Command
                 continue;
             }
 
-            $documentoLivre = $this->digitosDocumento($empresa->documento);
+            $documentoLivre = $duplicadas->digitos($empresa->documento);
 
             if ($documentoLivre !== null && ! isset($livrePorDocumento[$documentoLivre])) {
                 $livrePorDocumento[$documentoLivre] = $empresa->id;
@@ -98,7 +81,7 @@ class SincronizarEmpresas extends Command
         $absorver = [];
 
         foreach ($companies as $company) {
-            $documento = $this->documentoDe($company);
+            $documento = $this->documentoDe($company, $duplicadas);
             $nomeBase = $this->nomeDe($company);
             $id = $idPorCompany[$company->id] ?? null;
 
@@ -114,11 +97,11 @@ class SincronizarEmpresas extends Command
             }
 
             $documentoNaCarteira = $documento
-                ?? $this->digitosDocumento($existentes->firstWhere('id', $id)?->documento);
+                ?? $duplicadas->digitos($existentes->firstWhere('id', $id)?->documento);
 
             if ($documentoNaCarteira !== null) {
                 foreach ($existentes as $outra) {
-                    if ($outra->id === $id || $this->digitosDocumento($outra->documento) !== $documentoNaCarteira) {
+                    if ($outra->id === $id || $duplicadas->digitos($outra->documento) !== $documentoNaCarteira) {
                         continue;
                     }
 
@@ -153,9 +136,9 @@ class SincronizarEmpresas extends Command
 
         $unidas = 0;
 
-        DB::transaction(function () use ($empresas, $linhasSocio, $absorver, &$unidas) {
+        DB::transaction(function () use ($empresas, $linhasSocio, $absorver, $duplicadas, &$unidas) {
             foreach ($absorver as $origemId => $destinoId) {
-                $this->absorverEmpresa($origemId, $destinoId);
+                $duplicadas->absorver($origemId, $destinoId);
                 $unidas++;
             }
 
@@ -179,12 +162,12 @@ class SincronizarEmpresas extends Command
                 Socio::upsert($lote, ['empresa_id'], ['nome', 'cargo', 'email', 'telefone', 'participacao', 'desde']);
             }
 
-            $unidas += $this->unirDuplicatasRestantesPorDocumento();
+            $unidas += $duplicadas->unir();
         });
 
         if (config('hc.completar_cnpj_planilha')) {
             app(ImportEmpresasSeeder::class)->completarDocumentos();
-            $unidas += DB::transaction(fn () => $this->unirDuplicatasRestantesPorDocumento());
+            $unidas += DB::transaction(fn () => $duplicadas->unir());
         }
 
         $atualizadas = count($empresas) - $novas;
@@ -350,113 +333,9 @@ class SincronizarEmpresas extends Command
         return $codigo === '' ? null : $codigo;
     }
 
-    private function documentoDe(object $company): ?string
+    private function documentoDe(object $company, EmpresasDuplicadasPorDocumento $duplicadas): ?string
     {
-        return $this->digitosDocumento($company->document_number ?? null);
-    }
-
-    private function digitosDocumento(mixed $documento): ?string
-    {
-        $digitos = preg_replace('/\D+/', '', (string) $documento) ?? '';
-
-        return $digitos === '' ? null : $digitos;
-    }
-
-    /**
-     * Junta a empresa da planilha (sem automacao_id) na que veio da automação
-     * com o mesmo CNPJ/CPF, levando reuniões e o restante junto.
-     */
-    private function absorverEmpresa(string $origemId, string $destinoId): void
-    {
-        if ($origemId === $destinoId || ! Empresa::query()->whereKey($origemId)->exists()) {
-            return;
-        }
-
-        foreach (self::RELACOES_UNICAS as $tabela) {
-            if (! Schema::hasTable($tabela)) {
-                continue;
-            }
-
-            if (DB::table($tabela)->where('empresa_id', $destinoId)->exists()) {
-                DB::table($tabela)->where('empresa_id', $origemId)->delete();
-
-                continue;
-            }
-
-            DB::table($tabela)->where('empresa_id', $origemId)->update(['empresa_id' => $destinoId]);
-        }
-
-        foreach (self::RELACOES_VARIAS as $tabela) {
-            if (! Schema::hasTable($tabela)) {
-                continue;
-            }
-
-            DB::table($tabela)->where('empresa_id', $origemId)->update(['empresa_id' => $destinoId]);
-        }
-
-        Empresa::query()->whereKey($origemId)->delete();
-    }
-
-    /**
-     * Limpa pares que já estão na carteira com o mesmo CNPJ/CPF — inclusive
-     * quando a automação não devolveu o documento nesta execução.
-     */
-    private function unirDuplicatasRestantesPorDocumento(): int
-    {
-        $grupos = [];
-
-        foreach (Empresa::query()->get(['id', 'nome', 'automacao_id', 'documento', 'codigo']) as $empresa) {
-            $documento = $this->digitosDocumento($empresa->documento);
-
-            if ($documento === null) {
-                continue;
-            }
-
-            $grupos[$documento][] = $empresa;
-        }
-
-        $unidas = 0;
-
-        foreach ($grupos as $empresas) {
-            if (count($empresas) < 2) {
-                continue;
-            }
-
-            usort($empresas, function (Empresa $a, Empresa $b): int {
-                // Com automacao_id primeiro; sem sufixo "(551)" em seguida.
-                $porAutomacao = ((int) ($a->automacao_id === null)) <=> ((int) ($b->automacao_id === null));
-
-                if ($porAutomacao !== 0) {
-                    return $porAutomacao;
-                }
-
-                $sufixoA = preg_match('/\s\(\d+\)\s*$/', (string) $a->nome) === 1 ? 1 : 0;
-                $sufixoB = preg_match('/\s\(\d+\)\s*$/', (string) $b->nome) === 1 ? 1 : 0;
-
-                if ($sufixoA !== $sufixoB) {
-                    return $sufixoA <=> $sufixoB;
-                }
-
-                return strcmp((string) $a->id, (string) $b->id);
-            });
-
-            $destino = array_shift($empresas);
-
-            foreach ($empresas as $origem) {
-                $this->absorverEmpresa($origem->id, $destino->id);
-                $unidas++;
-            }
-
-            if ($destino->automacao_id !== null && preg_match('/\s\(\d+\)\s*$/', (string) $destino->nome) === 1) {
-                $nomeLimpo = trim(preg_replace('/\s\(\d+\)\s*$/', '', (string) $destino->nome) ?? (string) $destino->nome);
-
-                if ($nomeLimpo !== '' && ! Empresa::query()->where('nome', $nomeLimpo)->whereKeyNot($destino->id)->exists()) {
-                    $destino->forceFill(['nome' => $nomeLimpo])->save();
-                }
-            }
-        }
-
-        return $unidas;
+        return $duplicadas->digitos($company->document_number ?? null);
     }
 
     /** @return 'CNPJ'|'CPF'|null */

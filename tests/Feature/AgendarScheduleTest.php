@@ -13,6 +13,13 @@ class AgendarScheduleTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->withoutVite();
+    }
+
     public function test_token_correto_dispara_schedule_run(): void
     {
         config(['hc.schedule_token' => 'segredo-de-teste']);
@@ -61,6 +68,30 @@ class AgendarScheduleTest extends TestCase
             ->assertOk()
             ->assertSee('segundo plano')
             ->assertSee('tarefa=status');
+
+        Mockery::close();
+    }
+
+    public function test_tarefa_unir_empresas_aceita_e_roda_apos_a_resposta(): void
+    {
+        config(['hc.schedule_token' => 'segredo-de-teste']);
+        Cache::flush();
+
+        Artisan::shouldReceive('call')
+            ->once()
+            ->with('hc:unir-empresas-duplicadas')
+            ->andReturn(0);
+        Artisan::shouldReceive('output')
+            ->once()
+            ->andReturn("1 duplicata(s) unida(s) pelo CNPJ/CPF.\n");
+
+        $this->get('/interno/agendar/segredo-de-teste?tarefa=unir-empresas')
+            ->assertOk()
+            ->assertSee('segundo plano')
+            ->assertSee('tarefa=status');
+
+        $this->assertStringContainsString('status=ok', (string) Cache::get('hc.interno.sync_status'));
+        $this->assertNull(Cache::get('hc.interno.sync_running'));
 
         Mockery::close();
     }

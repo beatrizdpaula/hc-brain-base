@@ -15,19 +15,21 @@ use Throwable;
  * Acorda o Web free do Render e dispara o schedule (ou uma sync sob demanda).
  * Protegido por HC_SCHEDULE_TOKEN — sem o token certo responde 404.
  *
- * Syncs pesadas respondem na hora e rodam em segundo plano (evita 502 do
- * proxy do Render). O resultado fica em ?tarefa=status.
+ * Syncs pesadas respondem na hora e rodam depois da resposta HTTP (evita 502
+ * do proxy do Render). Não usam a fila `database`: no free não há worker, e a
+ * tarefa ficava eternamente em "iniciando". O resultado fica em ?tarefa=status.
  *
- * ?tarefa=schedule   → php artisan schedule:run (padrão, para o cron-job.org)
- * ?tarefa=empresas   → hc:sincronizar-empresas
- * ?tarefa=vinculos   → hc:sincronizar-omie-vinculos
- * ?tarefa=honorarios → hc:sincronizar-honorarios
- * ?tarefa=comercial  → hc:sincronizar-comercial
- * ?tarefa=marketing  → hc:sincronizar-marketing (stub YT/IG)
- * ?tarefa=omie       → hc:sincronizar-omie
- * ?tarefa=tudo       → empresas + vínculos + honorários + comercial
- * ?tarefa=status     → resultado da última sync em segundo plano
- * ?tarefa=ip         → IP de saída do Render (Trusted Sources no DigitalOcean)
+ * ?tarefa=schedule        → php artisan schedule:run (padrão, para o cron-job.org)
+ * ?tarefa=empresas        → hc:sincronizar-empresas
+ * ?tarefa=unir-empresas   → hc:unir-empresas-duplicadas
+ * ?tarefa=vinculos        → hc:sincronizar-omie-vinculos
+ * ?tarefa=honorarios      → hc:sincronizar-honorarios
+ * ?tarefa=comercial       → hc:sincronizar-comercial
+ * ?tarefa=marketing       → hc:sincronizar-marketing (stub YT/IG)
+ * ?tarefa=omie            → hc:sincronizar-omie
+ * ?tarefa=tudo            → empresas + vínculos + honorários + comercial
+ * ?tarefa=status          → resultado da última sync em segundo plano
+ * ?tarefa=ip              → IP de saída do Render (Trusted Sources no DigitalOcean)
  */
 class AgendarController extends Controller
 {
@@ -39,6 +41,7 @@ class AgendarController extends Controller
     private const TAREFAS = [
         'schedule' => ['schedule:run'],
         'empresas' => ['hc:sincronizar-empresas'],
+        'unir-empresas' => ['hc:unir-empresas-duplicadas'],
         'vinculos' => ['hc:sincronizar-omie-vinculos'],
         'honorarios' => ['hc:sincronizar-honorarios'],
         'comercial' => ['hc:sincronizar-comercial'],
@@ -102,7 +105,9 @@ class AgendarController extends Controller
         $comandosParaRodar = $comandos;
         $nomeTarefa = $tarefa;
 
-        dispatch(function () use ($comandosParaRodar, $nomeTarefa) {
+        // Roda no mesmo processo após a resposta — sem fila, porque QUEUE_CONNECTION
+        // database no Render free não tem worker e a sync nunca saía de "iniciando".
+        app()->terminating(function () use ($comandosParaRodar, $nomeTarefa): void {
             ignore_user_abort(true);
             set_time_limit(300);
 
@@ -121,11 +126,11 @@ class AgendarController extends Controller
             } catch (Throwable $erro) {
                 $linhas[] = 'status=erro';
                 $linhas[] = 'ERRO: '.$erro->getMessage();
+            } finally {
+                Cache::put(self::STATUS_KEY, implode("\n", $linhas)."\n", now()->addHours(6));
+                Cache::forget(self::RUNNING_KEY);
             }
-
-            Cache::put(self::STATUS_KEY, implode("\n", $linhas)."\n", now()->addHours(6));
-            Cache::forget(self::RUNNING_KEY);
-        })->afterResponse();
+        });
 
         return $this->texto(
             "tarefa={$tarefa}\n".

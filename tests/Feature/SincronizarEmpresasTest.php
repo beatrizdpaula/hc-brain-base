@@ -328,6 +328,38 @@ class SincronizarEmpresasTest extends TestCase
         $this->assertSame('48657760000100', $empresa->documento);
     }
 
+    public function test_comando_unir_empresas_duplicadas_nao_depende_da_automacao(): void
+    {
+        Empresa::create([
+            'id' => 'ahs-santos',
+            'nome' => 'AHS SANTOS MEDICAL SERVICES LTDA',
+            'documento' => '48657760000100',
+            'documento_tipo' => 'CNPJ',
+            'setor' => 'Não informado',
+            'status' => 'Ativo',
+            'status_tag' => 'green',
+        ]);
+        Empresa::create([
+            'id' => 'ahs-santos-2',
+            'automacao_id' => 99,
+            'codigo' => '551',
+            'nome' => 'AHS SANTOS MEDICAL SERVICES LTDA (551)',
+            'documento' => '48.657.760/0001-00',
+            'documento_tipo' => 'CNPJ',
+            'setor' => 'Não informado',
+            'status' => 'Ativo',
+            'status_tag' => 'green',
+        ]);
+
+        $this->artisan('hc:unir-empresas-duplicadas')
+            ->assertSuccessful()
+            ->expectsOutputToContain('1 duplicata(s) unida(s) pelo CNPJ/CPF');
+
+        $empresa = Empresa::sole();
+        $this->assertSame('ahs-santos-2', $empresa->id);
+        $this->assertSame('AHS SANTOS MEDICAL SERVICES LTDA', $empresa->nome);
+    }
+
     public function test_sem_colunas_de_documento_ainda_grava_codigo_e_status(): void
     {
         Schema::connection('automacao')->table('companies', function (Blueprint $table) {
