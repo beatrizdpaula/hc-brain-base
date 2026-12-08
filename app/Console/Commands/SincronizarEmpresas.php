@@ -102,21 +102,6 @@ class SincronizarEmpresas extends Command
             $nomeBase = $this->nomeDe($company);
             $id = $idPorCompany[$company->id] ?? null;
 
-            if ($documento !== null) {
-                foreach ($existentes as $outra) {
-                    if ($outra->automacao_id !== null || $this->digitosDocumento($outra->documento) !== $documento) {
-                        continue;
-                    }
-
-                    if ($id === null) {
-                        $id = $outra->id;
-                    } elseif ($outra->id !== $id) {
-                        $absorver[$outra->id] = $id;
-                        unset($donoDoNome[$outra->nome]);
-                    }
-                }
-            }
-
             $id ??= $documento !== null ? ($livrePorDocumento[$documento] ?? null) : null;
 
             if ($id === null) {
@@ -126,6 +111,25 @@ class SincronizarEmpresas extends Command
             } else {
                 $idPorCompany[$company->id] = $id;
                 unset($livrePorDocumento[$documento ?? '']);
+            }
+
+            $documentoNaCarteira = $documento
+                ?? $this->digitosDocumento($existentes->firstWhere('id', $id)?->documento);
+
+            if ($documentoNaCarteira !== null) {
+                foreach ($existentes as $outra) {
+                    if ($outra->id === $id || $this->digitosDocumento($outra->documento) !== $documentoNaCarteira) {
+                        continue;
+                    }
+
+                    // Só absorve a cópia sem vínculo, ou a que já aponta para esta company.
+                    if ($outra->automacao_id !== null && (int) $outra->automacao_id !== (int) $company->id) {
+                        continue;
+                    }
+
+                    $absorver[$outra->id] = $id;
+                    unset($donoDoNome[$outra->nome]);
+                }
             }
 
             $nome = $this->nomeUnico($company, $id, $donoDoNome);
@@ -147,9 +151,12 @@ class SincronizarEmpresas extends Command
             $linhasSocio[] = ['empresa_id' => $id, ...$this->socio($company, $socios[$company->id] ?? null)];
         }
 
-        DB::transaction(function () use ($empresas, $linhasSocio, $absorver) {
+        $unidas = 0;
+
+        DB::transaction(function () use ($empresas, $linhasSocio, $absorver, &$unidas) {
             foreach ($absorver as $origemId => $destinoId) {
                 $this->absorverEmpresa($origemId, $destinoId);
+                $unidas++;
             }
 
             [$comDocumento, $semDocumento] = $this->separarPorDocumento($empresas);
@@ -171,17 +178,20 @@ class SincronizarEmpresas extends Command
             foreach (array_chunk($linhasSocio, 500) as $lote) {
                 Socio::upsert($lote, ['empresa_id'], ['nome', 'cargo', 'email', 'telefone', 'participacao', 'desde']);
             }
+
+            $unidas += $this->unirDuplicatasRestantesPorDocumento();
         });
 
         if (config('hc.completar_cnpj_planilha')) {
             app(ImportEmpresasSeeder::class)->completarDocumentos();
+            $unidas += DB::transaction(fn () => $this->unirDuplicatasRestantesPorDocumento());
         }
 
         $atualizadas = count($empresas) - $novas;
         $mensagem = count($empresas)." empresas sincronizadas: {$novas} novas e {$atualizadas} atualizadas.";
 
-        if ($absorver !== []) {
-            $mensagem .= ' '.count($absorver).' duplicata(s) unida(s) pelo CNPJ/CPF.';
+        if ($unidas > 0) {
+            $mensagem .= " {$unidas} duplicata(s) unida(s) pelo CNPJ/CPF.";
         }
 
         $this->components->info($mensagem);
@@ -385,6 +395,68 @@ class SincronizarEmpresas extends Command
         }
 
         Empresa::query()->whereKey($origemId)->delete();
+    }
+
+    /**
+     * Limpa pares que já estão na carteira com o mesmo CNPJ/CPF — inclusive
+     * quando a automação não devolveu o documento nesta execução.
+     */
+    private function unirDuplicatasRestantesPorDocumento(): int
+    {
+        $grupos = [];
+
+        foreach (Empresa::query()->get(['id', 'nome', 'automacao_id', 'documento', 'codigo']) as $empresa) {
+            $documento = $this->digitosDocumento($empresa->documento);
+
+            if ($documento === null) {
+                continue;
+            }
+
+            $grupos[$documento][] = $empresa;
+        }
+
+        $unidas = 0;
+
+        foreach ($grupos as $empresas) {
+            if (count($empresas) < 2) {
+                continue;
+            }
+
+            usort($empresas, function (Empresa $a, Empresa $b): int {
+                // Com automacao_id primeiro; sem sufixo "(551)" em seguida.
+                $porAutomacao = ((int) ($a->automacao_id === null)) <=> ((int) ($b->automacao_id === null));
+
+                if ($porAutomacao !== 0) {
+                    return $porAutomacao;
+                }
+
+                $sufixoA = preg_match('/\s\(\d+\)\s*$/', (string) $a->nome) === 1 ? 1 : 0;
+                $sufixoB = preg_match('/\s\(\d+\)\s*$/', (string) $b->nome) === 1 ? 1 : 0;
+
+                if ($sufixoA !== $sufixoB) {
+                    return $sufixoA <=> $sufixoB;
+                }
+
+                return strcmp((string) $a->id, (string) $b->id);
+            });
+
+            $destino = array_shift($empresas);
+
+            foreach ($empresas as $origem) {
+                $this->absorverEmpresa($origem->id, $destino->id);
+                $unidas++;
+            }
+
+            if ($destino->automacao_id !== null && preg_match('/\s\(\d+\)\s*$/', (string) $destino->nome) === 1) {
+                $nomeLimpo = trim(preg_replace('/\s\(\d+\)\s*$/', '', (string) $destino->nome) ?? (string) $destino->nome);
+
+                if ($nomeLimpo !== '' && ! Empresa::query()->where('nome', $nomeLimpo)->whereKeyNot($destino->id)->exists()) {
+                    $destino->forceFill(['nome' => $nomeLimpo])->save();
+                }
+            }
+        }
+
+        return $unidas;
     }
 
     /** @return 'CNPJ'|'CPF'|null */
