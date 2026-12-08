@@ -201,6 +201,92 @@ class SincronizarEmpresasTest extends TestCase
             ->assertJsonFragment(['nome' => 'Sócio não cadastrado']);
     }
 
+    public function test_mesmo_cnpj_reaproveita_a_empresa_da_carteira_sem_duplicar(): void
+    {
+        $manual = Empresa::create([
+            'id' => 'ahs-santos',
+            'nome' => 'AHS SANTOS MEDICAL SERVICES LTDA',
+            'documento' => '48657760000100',
+            'documento_tipo' => 'CNPJ',
+            'setor' => 'Não informado',
+            'status' => 'Ativo',
+            'status_tag' => 'green',
+        ]);
+        $manual->socio()->create([
+            'nome' => 'Artur', 'cargo' => 'Sócio', 'email' => 'a@a.com',
+            'telefone' => '1', 'participacao' => '100%', 'desde' => 'sempre',
+        ]);
+        $companyId = $this->company([
+            'code' => '551',
+            'trade_name' => 'AHS SANTOS MEDICAL SERVICES LTDA',
+            'document_number' => '48.657.760/0001-00',
+            'document_type' => 'CNPJ',
+        ]);
+
+        $this->artisan('hc:sincronizar-empresas')->assertSuccessful();
+
+        $empresa = Empresa::sole();
+        $this->assertSame('ahs-santos', $empresa->id);
+        $this->assertSame($companyId, $empresa->automacao_id);
+        $this->assertSame('551', $empresa->codigo);
+        $this->assertSame('48657760000100', $empresa->documento);
+        $this->assertSame('AHS SANTOS MEDICAL SERVICES LTDA', $empresa->nome);
+    }
+
+    public function test_duplicata_com_mesmo_cnpj_e_unida_na_proxima_sincronizacao(): void
+    {
+        $companyId = $this->company([
+            'code' => '551',
+            'trade_name' => 'AHS SANTOS MEDICAL SERVICES LTDA',
+            'document_number' => '48657760000100',
+            'document_type' => 'CNPJ',
+        ]);
+        $this->socio($companyId, 'Artur Henrique', true, [['email' => 'artur@ahs.com']]);
+
+        $planilha = Empresa::create([
+            'id' => 'ahs-santos',
+            'nome' => 'AHS SANTOS MEDICAL SERVICES LTDA',
+            'documento' => '48657760000100',
+            'documento_tipo' => 'CNPJ',
+            'setor' => 'Não informado',
+            'status' => 'Ativo',
+            'status_tag' => 'green',
+        ]);
+        $planilha->socio()->create([
+            'nome' => 'Da planilha', 'cargo' => 'Sócio', 'email' => 'p@p.com',
+            'telefone' => '1', 'participacao' => '—', 'desde' => '—',
+        ]);
+        $planilha->fontes()->create(['tipo' => 'Drive', 'nome' => 'Pasta', 'info' => 'link', 'ordem' => 0]);
+
+        $sincronizada = Empresa::create([
+            'id' => 'ahs-santos-2',
+            'automacao_id' => $companyId,
+            'codigo' => '551',
+            'nome' => 'AHS SANTOS MEDICAL SERVICES LTDA (551)',
+            'documento' => '48657760000100',
+            'documento_tipo' => 'CNPJ',
+            'setor' => 'Não informado',
+            'status' => 'Ativo',
+            'status_tag' => 'green',
+        ]);
+        $sincronizada->socio()->create([
+            'nome' => 'Antigo', 'cargo' => 'Sócio administrador', 'email' => 'a@a.com',
+            'telefone' => '2', 'participacao' => '—', 'desde' => '—',
+        ]);
+
+        $this->artisan('hc:sincronizar-empresas')
+            ->assertSuccessful()
+            ->expectsOutputToContain('1 duplicata(s) unida(s) pelo CNPJ/CPF');
+
+        $empresa = Empresa::with(['socio', 'fontes'])->sole();
+        $this->assertSame('ahs-santos-2', $empresa->id);
+        $this->assertSame($companyId, $empresa->automacao_id);
+        $this->assertSame('AHS SANTOS MEDICAL SERVICES LTDA', $empresa->nome);
+        $this->assertSame('Artur Henrique', $empresa->socio->nome);
+        $this->assertCount(1, $empresa->fontes);
+        $this->assertSame('Pasta', $empresa->fontes->first()->nome);
+    }
+
     public function test_sem_colunas_de_documento_ainda_grava_codigo_e_status(): void
     {
         Schema::connection('automacao')->table('companies', function (Blueprint $table) {
