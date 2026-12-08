@@ -360,6 +360,56 @@ class SincronizarEmpresasTest extends TestCase
         $this->assertSame('AHS SANTOS MEDICAL SERVICES LTDA', $empresa->nome);
     }
 
+    public function test_falha_em_um_cnpj_nao_impede_unir_os_outros(): void
+    {
+        Empresa::create([
+            'id' => 'ahs-santos',
+            'nome' => 'AHS SANTOS MEDICAL SERVICES LTDA',
+            'documento' => '48657760000100',
+            'documento_tipo' => 'CNPJ',
+            'setor' => 'Não informado',
+            'status' => 'Ativo',
+            'status_tag' => 'green',
+        ]);
+        Empresa::create([
+            'id' => 'ahs-santos-2',
+            'automacao_id' => 99,
+            'codigo' => '551',
+            'nome' => 'AHS SANTOS MEDICAL SERVICES LTDA (551)',
+            'documento' => '48657760000100',
+            'documento_tipo' => 'CNPJ',
+            'setor' => 'Não informado',
+            'status' => 'Ativo',
+            'status_tag' => 'green',
+        ]);
+        Empresa::create([
+            'id' => 'outra',
+            'nome' => 'OUTRA LTDA',
+            'documento' => '11222333000181',
+            'documento_tipo' => 'CNPJ',
+            'setor' => 'Não informado',
+            'status' => 'Ativo',
+            'status_tag' => 'green',
+        ]);
+        Empresa::create([
+            'id' => 'outra-2',
+            'automacao_id' => 100,
+            'codigo' => '10',
+            'nome' => 'OUTRA LTDA (10)',
+            'documento' => '11222333000181',
+            'documento_tipo' => 'CNPJ',
+            'setor' => 'Não informado',
+            'status' => 'Ativo',
+            'status_tag' => 'green',
+        ]);
+
+        $this->artisan('hc:unir-empresas-duplicadas')->assertSuccessful();
+
+        $this->assertDatabaseCount('empresas', 2);
+        $this->assertDatabaseHas('empresas', ['id' => 'ahs-santos-2', 'nome' => 'AHS SANTOS MEDICAL SERVICES LTDA']);
+        $this->assertDatabaseHas('empresas', ['id' => 'outra-2', 'nome' => 'OUTRA LTDA']);
+    }
+
     public function test_sem_colunas_de_documento_ainda_grava_codigo_e_status(): void
     {
         Schema::connection('automacao')->table('companies', function (Blueprint $table) {

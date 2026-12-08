@@ -161,13 +161,15 @@ class SincronizarEmpresas extends Command
             foreach (array_chunk($linhasSocio, 500) as $lote) {
                 Socio::upsert($lote, ['empresa_id'], ['nome', 'cargo', 'email', 'telefone', 'participacao', 'desde']);
             }
-
-            $unidas += $duplicadas->unir();
         });
+
+        // Fora da sync principal: cada CNPJ numa transação curta, sem segurar lock
+        // em cima de toda a carteira se um update de reuniões travar.
+        $unidas += $duplicadas->unir();
 
         if (config('hc.completar_cnpj_planilha')) {
             app(ImportEmpresasSeeder::class)->completarDocumentos();
-            $unidas += DB::transaction(fn () => $duplicadas->unir());
+            $unidas += $duplicadas->unir();
         }
 
         $atualizadas = count($empresas) - $novas;

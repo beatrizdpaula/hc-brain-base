@@ -3,8 +3,10 @@
 namespace App\Support;
 
 use App\Models\Empresa;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 /**
  * Une empresas da carteira que compartilham o mesmo CNPJ/CPF.
@@ -28,6 +30,9 @@ class EmpresasDuplicadasPorDocumento
         'empresa_financeiros',
     ];
 
+    /** @var list<string> */
+    private array $falhas = [];
+
     public function digitos(mixed $documento): ?string
     {
         $digitos = preg_replace('/\D+/', '', (string) $documento) ?? '';
@@ -35,11 +40,18 @@ class EmpresasDuplicadasPorDocumento
         return $digitos === '' ? null : $digitos;
     }
 
+    /** @return list<string> */
+    public function falhas(): array
+    {
+        return $this->falhas;
+    }
+
     /**
      * @return int Quantidade de empresas removidas por serem duplicata.
      */
     public function unir(): int
     {
+        $this->falhas = [];
         $grupos = [];
 
         foreach (Empresa::query()->get(['id', 'nome', 'automacao_id', 'documento', 'codigo']) as $empresa) {
@@ -54,41 +66,58 @@ class EmpresasDuplicadasPorDocumento
 
         $unidas = 0;
 
-        foreach ($grupos as $empresas) {
+        foreach ($grupos as $documento => $empresas) {
             if (count($empresas) < 2) {
                 continue;
             }
 
-            usort($empresas, function (Empresa $a, Empresa $b): int {
-                $porAutomacao = ((int) ($a->automacao_id === null)) <=> ((int) ($b->automacao_id === null));
+            try {
+                $unidas += DB::transaction(function () use ($empresas) {
+                    return $this->unirGrupo($empresas);
+                });
+            } catch (Throwable $erro) {
+                $this->falhas[] = "CNPJ/CPF {$documento}: ".$erro->getMessage();
+            }
+        }
 
-                if ($porAutomacao !== 0) {
-                    return $porAutomacao;
-                }
+        return $unidas;
+    }
 
-                $sufixoA = preg_match('/\s\(\d+\)\s*$/', (string) $a->nome) === 1 ? 1 : 0;
-                $sufixoB = preg_match('/\s\(\d+\)\s*$/', (string) $b->nome) === 1 ? 1 : 0;
+    /**
+     * @param  list<Empresa>  $empresas
+     */
+    private function unirGrupo(array $empresas): int
+    {
+        usort($empresas, function (Empresa $a, Empresa $b): int {
+            $porAutomacao = ((int) ($a->automacao_id === null)) <=> ((int) ($b->automacao_id === null));
 
-                if ($sufixoA !== $sufixoB) {
-                    return $sufixoA <=> $sufixoB;
-                }
-
-                return strcmp((string) $a->id, (string) $b->id);
-            });
-
-            $destino = array_shift($empresas);
-
-            foreach ($empresas as $origem) {
-                $this->absorver($origem->id, $destino->id);
-                $unidas++;
+            if ($porAutomacao !== 0) {
+                return $porAutomacao;
             }
 
-            if ($destino->automacao_id !== null && preg_match('/\s\(\d+\)\s*$/', (string) $destino->nome) === 1) {
-                $nomeLimpo = trim(preg_replace('/\s\(\d+\)\s*$/', '', (string) $destino->nome) ?? (string) $destino->nome);
+            $sufixoA = preg_match('/\s\(\d+\)\s*$/', (string) $a->nome) === 1 ? 1 : 0;
+            $sufixoB = preg_match('/\s\(\d+\)\s*$/', (string) $b->nome) === 1 ? 1 : 0;
 
-                if ($nomeLimpo !== '' && ! Empresa::query()->where('nome', $nomeLimpo)->whereKeyNot($destino->id)->exists()) {
-                    $destino->forceFill(['nome' => $nomeLimpo])->save();
-                }
+            if ($sufixoA !== $sufixoB) {
+                return $sufixoA <=> $sufixoB;
+            }
+
+            return strcmp((string) $a->id, (string) $b->id);
+        });
+
+        $destino = array_shift($empresas);
+        $unidas = 0;
+
+        foreach ($empresas as $origem) {
+            $this->absorver($origem->id, $destino->id);
+            $unidas++;
+        }
+
+        if ($destino->automacao_id !== null && preg_match('/\s\(\d+\)\s*$/', (string) $destino->nome) === 1) {
+            $nomeLimpo = trim(preg_replace('/\s\(\d+\)\s*$/', '', (string) $destino->nome) ?? (string) $destino->nome);
+
+            if ($nomeLimpo !== '' && ! Empresa::query()->where('nome', $nomeLimpo)->whereKeyNot($destino->id)->exists()) {
+                $destino->forceFill(['nome' => $nomeLimpo])->save();
             }
         }
 
@@ -128,9 +157,30 @@ class EmpresasDuplicadasPorDocumento
                     ->delete();
             }
 
-            DB::table($tabela)->where('empresa_id', $origemId)->update(['empresa_id' => $destinoId]);
+            $this->moverRelacaoComRetry($tabela, $origemId, $destinoId);
         }
 
         Empresa::query()->whereKey($origemId)->delete();
+    }
+
+    private function moverRelacaoComRetry(string $tabela, string $origemId, string $destinoId): void
+    {
+        $tentativas = 0;
+
+        while (true) {
+            try {
+                DB::table($tabela)->where('empresa_id', $origemId)->update(['empresa_id' => $destinoId]);
+
+                return;
+            } catch (QueryException $erro) {
+                $tentativas++;
+
+                if ($tentativas >= 3 || ! str_contains($erro->getMessage(), 'Lock wait timeout')) {
+                    throw $erro;
+                }
+
+                usleep(250_000 * $tentativas);
+            }
+        }
     }
 }

@@ -4,11 +4,11 @@ namespace App\Console\Commands;
 
 use App\Support\EmpresasDuplicadasPorDocumento;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Une na carteira empresas que já compartilham o mesmo CNPJ/CPF.
  * Não depende do banco da automação — útil quando a sync ficou presa.
+ * Cada CNPJ é unido numa transação própria: se um trava, os outros seguem.
  */
 class UnirEmpresasDuplicadas extends Command
 {
@@ -18,16 +18,23 @@ class UnirEmpresasDuplicadas extends Command
 
     public function handle(EmpresasDuplicadasPorDocumento $duplicadas): int
     {
-        $unidas = DB::transaction(fn () => $duplicadas->unir());
+        $unidas = $duplicadas->unir();
+        $falhas = $duplicadas->falhas();
 
-        if ($unidas === 0) {
+        if ($unidas === 0 && $falhas === []) {
             $this->components->info('Nenhuma duplicata de CNPJ/CPF encontrada.');
 
             return self::SUCCESS;
         }
 
-        $this->components->info("{$unidas} duplicata(s) unida(s) pelo CNPJ/CPF.");
+        if ($unidas > 0) {
+            $this->components->info("{$unidas} duplicata(s) unida(s) pelo CNPJ/CPF.");
+        }
 
-        return self::SUCCESS;
+        foreach ($falhas as $falha) {
+            $this->components->warn($falha);
+        }
+
+        return $falhas === [] ? self::SUCCESS : self::FAILURE;
     }
 }
