@@ -91,7 +91,10 @@ class ApiTest extends TestCase
             ->assertOk()
             ->assertJsonCount(5, 'data')
             ->assertJsonStructure([
-                'data' => [['id', 'nome', 'setor', 'documento', 'documentoTipo', 'statusTag', 'socio', 'totalReunioes']],
+                'data' => [[
+                    'id', 'codigo', 'nome', 'setor', 'documento', 'documentoTipo',
+                    'statusTag', 'regime', 'socio', 'totalReunioes',
+                ]],
             ]);
     }
 

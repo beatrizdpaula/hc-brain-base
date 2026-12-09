@@ -1,22 +1,241 @@
 /* ==========================================================================
    TELA EMPRESAS & CLIENTES
-   Grade de cartões e lista em linhas. A moldura, o alternador de visão e o
-   avatar da empresa vêm de comum/componentes.css; o detalhe de um cliente
-   está em css/cliente.css.
+   Filtros no estilo da carteira, tabela com código e grade de cartões.
    ========================================================================== */
 
-.empresas-toolbar {
+.empresas-filtros {
+    display: grid;
+    grid-template-columns: minmax(220px, 1.4fr) minmax(140px, 180px) minmax(180px, 220px) auto;
+    gap: var(--esp-3);
+    align-items: end;
+    margin-bottom: var(--esp-4);
+    padding: var(--esp-3);
+    border: 1px solid var(--border);
+    border-radius: var(--raio-md);
+    background: var(--surface);
+}
+
+.empresas-filtro {
+    min-width: 0;
+}
+
+.empresas-filtro label {
+    display: block;
+    margin: 0 0 6px 2px;
+    color: var(--texto-suave);
+    font-size: var(--texto-xs);
+    font-weight: var(--peso-forte);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.empresas-filtro input,
+.empresas-filtro select {
+    width: 100%;
+    height: 40px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--raio-sm);
+    background: var(--surface-alto);
+    color: var(--texto);
+    outline: none;
+}
+
+.empresas-filtro input:focus,
+.empresas-filtro select:focus {
+    border-color: var(--roxo);
+}
+
+.empresas-filtro-acoes {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--esp-3);
-    margin-bottom: var(--esp-4);
+    justify-content: flex-end;
+    gap: var(--esp-2);
 }
 
-.empresas-toolbar .document-search {
-    flex: 1 1 320px;
-    max-width: 440px;
+.empresas-limpar {
+    height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--raio-sm);
+    background: var(--surface-alto);
+    color: var(--texto-suave);
+    font-size: var(--texto-sm);
+    font-weight: var(--peso-forte);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.empresas-limpar:hover {
+    border-color: var(--border-forte);
+    color: var(--texto);
+}
+
+/* --------------------------------------------------------------------------
+   TABELA
+   -------------------------------------------------------------------------- */
+.empresas-tabela-wrap {
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--raio-md);
+    background: var(--surface);
+}
+
+.empresas-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 860px;
+}
+
+.empresas-tabela th,
+.empresas-tabela td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.empresas-tabela th {
+    color: var(--texto-fraco);
+    font-size: var(--texto-xs);
+    font-weight: var(--peso-forte);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    background: color-mix(in srgb, var(--surface) 88%, black);
+}
+
+.empresas-tabela tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.empresas-linha {
+    cursor: pointer;
+    transition: var(--transicao);
+}
+
+.empresas-linha:hover {
+    background: var(--surface-hover);
+}
+
+.empresas-ordena {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+}
+
+.empresas-ordena.ativa {
+    color: var(--texto);
+}
+
+.empresas-ordena-seta {
+    min-width: 0.8em;
+    color: var(--roxo-claro);
+}
+
+.empresas-codigo {
+    color: var(--texto-forte);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--peso-forte);
+}
+
+.empresas-nome {
+    color: var(--texto-forte);
+    font-weight: var(--peso-forte);
+    text-decoration: none;
+}
+
+.empresas-nome:hover {
+    color: var(--roxo-claro);
+}
+
+.empresas-doc-tipo {
+    display: block;
+    color: var(--texto-fraco);
+    font-size: var(--texto-xs);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.empresas-doc-valor {
+    display: block;
+    margin-top: 2px;
+    color: var(--texto-forte);
+    font-size: var(--texto-base);
+    font-weight: var(--peso-forte);
+    font-variant-numeric: tabular-nums;
+}
+
+.empresas-regime {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: var(--texto-sm);
+    font-weight: var(--peso-medio);
+    white-space: nowrap;
+}
+
+.regime-presumido {
+    background: color-mix(in srgb, var(--roxo) 28%, transparent);
+    color: var(--roxo-claro);
+}
+
+.regime-mei {
+    background: color-mix(in srgb, var(--texto) 12%, transparent);
+    color: var(--texto);
+}
+
+.regime-simples {
+    background: color-mix(in srgb, var(--verde) 22%, transparent);
+    color: var(--verde);
+}
+
+.regime-pf {
+    background: color-mix(in srgb, var(--amarelo) 22%, transparent);
+    color: var(--amarelo);
+}
+
+.regime-vazio {
+    background: color-mix(in srgb, var(--texto-fraco) 16%, transparent);
+    color: var(--texto-suave);
+}
+
+.empresas-col-acoes {
+    width: 56px;
+    text-align: center;
+}
+
+.empresas-acao {
+    display: inline-grid;
+    width: 32px;
+    height: 32px;
+    color: var(--texto-fraco);
+    place-items: center;
+    border-radius: var(--raio-sm);
+}
+
+.empresas-acao:hover {
+    background: var(--surface-hover);
+    color: var(--roxo-claro);
+}
+
+.empresas-acao svg {
+    width: 18px;
+    height: 18px;
 }
 
 /* --------------------------------------------------------------------------
@@ -101,96 +320,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   LISTA EM LINHAS
-   -------------------------------------------------------------------------- */
-.empresa-list-item {
-    display: grid;
-    grid-template-columns:
-        36px minmax(220px, 1.5fr) minmax(150px, 0.9fr) minmax(110px, 0.7fr)
-        minmax(140px, 0.8fr) auto;
-    align-items: center;
-    gap: var(--esp-4);
-    min-height: 72px;
-    padding: var(--esp-3) var(--esp-5);
-    border-bottom: 1px solid var(--border);
-    transition: var(--transicao);
-}
-
-.empresa-list-item:last-child {
-    border-bottom: none;
-}
-
-.empresa-list-item:hover {
-    background: var(--surface-hover);
-}
-
-.empresa-list-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: var(--raio-sm);
-}
-
-.empresa-list-main {
-    min-width: 0;
-}
-
-.empresa-list-name {
-    display: flex;
-    align-items: center;
-    gap: var(--esp-2);
-    min-width: 0;
-}
-
-.empresa-list-name strong {
-    overflow: hidden;
-    color: var(--texto-forte);
-    font-size: var(--texto-md);
-    font-weight: var(--peso-forte);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.empresa-list-sub {
-    display: block;
-    margin-top: 2px;
-    overflow: hidden;
-    color: var(--texto-suave);
-    font-size: var(--texto-sm);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.empresa-list-info {
-    color: var(--texto-fraco);
-    font-size: var(--texto-sm);
-}
-
-.empresa-list-info strong {
-    display: block;
-    margin-bottom: 1px;
-    color: var(--texto-forte);
-    font-size: var(--texto-md);
-    font-weight: var(--peso-forte);
-}
-
-.empresa-list-action {
-    display: grid;
-    color: var(--texto-fraco);
-    place-items: center;
-}
-
-.empresa-list-action svg {
-    width: 18px;
-    height: 18px;
-}
-
-.empresa-list-item:hover .empresa-list-action {
-    color: var(--roxo-claro);
-}
-
-/* --------------------------------------------------------------------------
    CARREGAR MAIS
-   A lista entra em lotes; o contador fica logo abaixo dela.
    -------------------------------------------------------------------------- */
 .empresas-mais {
     display: flex;
@@ -210,14 +340,19 @@
 /* --------------------------------------------------------------------------
    RESPONSIVO
    -------------------------------------------------------------------------- */
-@media (max-width: 900px) {
-    .empresa-list-item {
-        grid-template-columns: 36px minmax(0, 1fr) minmax(120px, auto) auto;
-        gap: var(--esp-3);
-        padding: var(--esp-3);
+@media (max-width: 980px) {
+    .empresas-filtros {
+        grid-template-columns: 1fr 1fr;
     }
 
-    .empresa-list-info:not(.empresa-list-doc) {
-        display: none;
+    .empresas-filtro-acoes {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+    }
+}
+
+@media (max-width: 640px) {
+    .empresas-filtros {
+        grid-template-columns: 1fr;
     }
 }

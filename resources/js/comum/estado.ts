@@ -66,8 +66,13 @@ export interface EstadoReunioes {
     ancoraCalendario: string | null;
 }
 
+export type OrdemEmpresas = "nome-asc" | "nome-desc" | "codigo-asc" | "codigo-desc";
+
 export interface EstadoEmpresas {
     busca: string;
+    status: string;
+    regime: string;
+    ordem: OrdemEmpresas;
     visualizacao: VisualizacaoLista;
 }
 
@@ -185,7 +190,7 @@ const ESTADO_PADRAO: Estado = {
         escalaCalendario: "mes",
         ancoraCalendario: null,
     },
-    empresas: { busca: "", visualizacao: "list" },
+    empresas: { busca: "", status: "Todos", regime: "Todos", ordem: "nome-asc", visualizacao: "list" },
     usuarios: {
         busca: "",
         perfil: "Todos",

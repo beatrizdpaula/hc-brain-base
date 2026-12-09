@@ -21,12 +21,14 @@ class EmpresaResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'codigo' => $this->codigo,
             'nome' => $this->nome,
             'setor' => $this->setor,
             'documento' => $this->documento,
             'documentoTipo' => $this->documento_tipo,
             'status' => $this->status,
             'statusTag' => $this->status_tag,
+            'regime' => $this->whenLoaded('financeiro', fn () => $this->financeiro?->regime),
             'omieAppId' => $this->omie_app_id,
             'omieAppNome' => $this->whenLoaded('omieApp', fn () => $this->omieApp?->nome),
             'omieCodigoCliente' => $this->omie_codigo_cliente,

@@ -12,11 +12,12 @@
 
 import { carregarEmpresas, type Empresa } from "../dados/empresas.ts";
 import { combinaPreparado, termoDeBusca, textoDeBusca } from "../comum/busca.ts";
-import { alvoMaisProximo, campo, dado, porId, todos } from "../comum/dom.ts";
+import { alvoMaisProximo, campo, dado, porId, selecao, todos } from "../comum/dom.ts";
 import {
     atualizarSecao,
     observarEstado,
     obterSecao,
+    type OrdemEmpresas,
     type VisualizacaoLista,
 } from "../comum/estado.ts";
 import { documento, escapar, iniciais, numero } from "../comum/formato.ts";
@@ -28,32 +29,109 @@ iniciarPagina("clientes");
 
 const lista = porId("empresasList");
 const grid = porId("empresasGrid");
+const tabelaWrap = porId("empresasTabelaWrap");
 const mais = porId("empresasMais");
 const busca = campo("empresaSearch");
+const statusFiltro = selecao("empresaStatusFilter");
+const regimeFiltro = selecao("empresaRegimeFilter");
 
 /** Quantas empresas entram na tela de cada vez. */
 const LOTE = 60;
 
+const ORDENS: readonly OrdemEmpresas[] = ["nome-asc", "nome-desc", "codigo-asc", "codigo-desc"];
+
 const empresas = (await carregarEmpresas()).map((empresa) => ({
     empresa,
     texto: textoDeBusca(
-        `${empresa.nome} ${empresa.setor} ${empresa.documento ?? ""} ${empresa.socio.nome} ${empresa.status}`,
+        `${empresa.codigo ?? ""} ${empresa.nome} ${empresa.setor} ${empresa.documento ?? ""} ${empresa.socio.nome} ${empresa.status} ${empresa.regime ?? ""}`,
     ),
 }));
 
+preencherStatus();
+
 let filtradas: Empresa[] = [];
 let exibidas = 0;
-let buscaAplicada: string | null = null;
+let chaveFiltro: string | null = null;
 
-function empresasFiltradas(): Empresa[] {
-    const palavras = termoDeBusca(obterSecao("empresas").busca);
-    return empresas
-        .filter(({ texto }) => combinaPreparado(texto, palavras))
-        .map(({ empresa }) => empresa);
+function preencherStatus(): void {
+    const atuais = new Set(empresas.map(({ empresa }) => empresa.status).filter(Boolean));
+    for (const status of [...atuais].sort((a, b) => a.localeCompare(b, "pt-BR"))) {
+        const opcao = document.createElement("option");
+        opcao.value = status;
+        opcao.textContent = status;
+        statusFiltro.append(opcao);
+    }
 }
 
-function cnpjDa(empresa: Empresa): string {
-    return empresa.documento ? documento(empresa.documento) : "—";
+function chaveDosFiltros(): string {
+    const estado = obterSecao("empresas");
+    return [estado.busca, estado.status, estado.regime, estado.ordem].join("\0");
+}
+
+function regimeDa(empresa: Empresa): string {
+    return empresa.regime?.trim() || "Sem regime";
+}
+
+function codigoDa(empresa: Empresa): string {
+    return empresa.codigo?.trim() || "—";
+}
+
+function classeDoRegime(regime: string): string {
+    return (
+        {
+            "Lucro Presumido": "regime-presumido",
+            MEI: "regime-mei",
+            "Simples Nacional": "regime-simples",
+            "Pessoa Física": "regime-pf",
+            "Sem regime": "regime-vazio",
+        }[regime] ?? "regime-vazio"
+    );
+}
+
+function empresasFiltradas(): Empresa[] {
+    const estado = obterSecao("empresas");
+    const palavras = termoDeBusca(estado.busca);
+
+    const listaFiltrada = empresas
+        .filter(({ empresa, texto }) => {
+            if (!combinaPreparado(texto, palavras)) {
+                return false;
+            }
+
+            if (estado.status !== "Todos" && empresa.status !== estado.status) {
+                return false;
+            }
+
+            if (estado.regime !== "Todos" && regimeDa(empresa) !== estado.regime) {
+                return false;
+            }
+
+            return true;
+        })
+        .map(({ empresa }) => empresa);
+
+    return ordenar(listaFiltrada, estado.ordem);
+}
+
+function ordenar(listaEmpresas: Empresa[], ordem: OrdemEmpresas): Empresa[] {
+    const fator = ordem.endsWith("-desc") ? -1 : 1;
+    const porCodigo = ordem.startsWith("codigo");
+
+    return [...listaEmpresas].sort((a, b) => {
+        if (porCodigo) {
+            const codigoA = a.codigo?.trim() ?? "";
+            const codigoB = b.codigo?.trim() ?? "";
+            if (codigoA === "" && codigoB !== "") return 1;
+            if (codigoB === "" && codigoA !== "") return -1;
+            const numerico = Number(codigoA) - Number(codigoB);
+            if (!Number.isNaN(numerico) && codigoA !== "" && codigoB !== "") {
+                return numerico * fator;
+            }
+            return codigoA.localeCompare(codigoB, "pt-BR", { numeric: true }) * fator;
+        }
+
+        return a.nome.localeCompare(b.nome, "pt-BR") * fator;
+    });
 }
 
 function renderEmpresaCard(empresa: Empresa): string {
@@ -66,7 +144,7 @@ function renderEmpresaCard(empresa: Empresa): string {
 
       <h3>${escapar(empresa.nome)}</h3>
       <span class="empresa-setor">${escapar(empresa.setor)}</span>
-      <span class="empresa-doc">${escapar(empresa.documentoTipo ?? "CNPJ")} ${escapar(cnpjDa(empresa))}</span>
+      <span class="empresa-doc">Código ${escapar(codigoDa(empresa))} • ${escapar(empresa.documentoTipo ?? "CNPJ")} ${escapar(cnpjDa(empresa))}</span>
 
       <div class="empresa-socio-line">
         <strong>${escapar(empresa.socio.nome)}</strong>
@@ -76,44 +154,44 @@ function renderEmpresaCard(empresa: Empresa): string {
       <dl class="empresa-stats-row">
         <div><dt>Reuniões</dt><dd>${empresa.totalReunioes}</dd></div>
         <div><dt>Fontes</dt><dd>${empresa.totalFontes}</dd></div>
-        <div><dt>Última</dt><dd>${escapar(empresa.ultimaReuniao?.tipo ?? "—")}</dd></div>
+        <div><dt>Regime</dt><dd>${escapar(regimeDa(empresa))}</dd></div>
       </dl>
     </a>
   `;
 }
 
-function renderEmpresaListItem(empresa: Empresa): string {
+function cnpjDa(empresa: Empresa): string {
+    return empresa.documento ? documento(empresa.documento) : "—";
+}
+
+function renderEmpresaLinha(empresa: Empresa): string {
+    const regime = regimeDa(empresa);
+
     return `
-    <a class="empresa-list-item" href="${caminhoDaPagina("cliente", { id: empresa.id })}">
-      <span class="empresa-avatar empresa-list-avatar">${iniciais(empresa.nome)}</span>
-      <span class="empresa-list-main">
-        <span class="empresa-list-name">
-          <strong>${escapar(empresa.nome)}</strong>
-          <span class="tag ${empresa.statusTag}">${escapar(empresa.status)}</span>
-        </span>
-        <span class="empresa-list-sub">${escapar(empresa.setor)} • ${escapar(empresa.documentoTipo ?? "CNPJ")} ${escapar(cnpjDa(empresa))} • ${escapar(empresa.socio.nome)} — ${escapar(empresa.socio.cargo)}</span>
-      </span>
-      <span class="empresa-list-info empresa-list-doc">
-        <strong>${escapar(cnpjDa(empresa))}</strong>
-        ${escapar(empresa.documentoTipo ?? "CNPJ/CPF")}
-      </span>
-      <span class="empresa-list-info">
-        <strong>${empresa.totalReunioes}</strong>
-        ${empresa.totalReunioes === 1 ? "reunião" : "reuniões"}
-      </span>
-      <span class="empresa-list-info hide-mobile">
-        <strong>${empresa.totalFontes}</strong>
-        documentos e fontes
-      </span>
-      <span class="empresa-list-action">${icone("chevron-right")}</span>
-    </a>
+    <tr class="empresas-linha" data-href="${caminhoDaPagina("cliente", { id: empresa.id })}">
+      <td><span class="tag ${empresa.statusTag}">${escapar(empresa.status)}</span></td>
+      <td class="empresas-codigo">${escapar(codigoDa(empresa))}</td>
+      <td>
+        <a class="empresas-nome" href="${caminhoDaPagina("cliente", { id: empresa.id })}">${escapar(empresa.nome)}</a>
+      </td>
+      <td>
+        <span class="empresas-doc-tipo">${escapar(empresa.documentoTipo ?? "CNPJ")}</span>
+        <strong class="empresas-doc-valor">${escapar(cnpjDa(empresa))}</strong>
+      </td>
+      <td><span class="empresas-regime ${classeDoRegime(regime)}">${escapar(regime)}</span></td>
+      <td class="empresas-col-acoes">
+        <a class="empresas-acao" href="${caminhoDaPagina("cliente", { id: empresa.id })}" aria-label="Abrir ${escapar(empresa.nome)}">
+          ${icone("ellipsis-vertical")}
+        </a>
+      </td>
+    </tr>
   `;
 }
 
 function visaoAtiva(): { alvo: HTMLElement; render: (empresa: Empresa) => string } {
     return obterSecao("empresas").visualizacao === "cards"
         ? { alvo: grid, render: renderEmpresaCard }
-        : { alvo: lista, render: renderEmpresaListItem };
+        : { alvo: lista, render: renderEmpresaLinha };
 }
 
 function renderContador(): void {
@@ -124,6 +202,21 @@ function renderContador(): void {
     <span>Mostrando ${numero(exibidas)} de ${numero(filtradas.length)} empresas</span>
     ${restantes > 0 ? `<button class="secondary" type="button" data-mostrar-mais>Mostrar mais ${numero(Math.min(restantes, LOTE))}</button>` : ""}
   `;
+}
+
+function atualizarSetasDeOrdem(): void {
+    const ordem = obterSecao("empresas").ordem;
+
+    todos("[data-ordem-base]").forEach((botao) => {
+        const base = dado(botao, "ordemBase");
+        const ativa = ordem.startsWith(base);
+        botao.classList.toggle("ativa", ativa);
+        botao.dataset.ordem = ativa ? ordem : `${base}-asc`;
+        const seta = botao.querySelector(".empresas-ordena-seta");
+        if (seta) {
+            seta.textContent = ativa ? (ordem.endsWith("-desc") ? "↓" : "↑") : "";
+        }
+    });
 }
 
 /** Acrescenta o próximo lote ao fim da visão ativa, sem redesenhar o que já está na tela. */
@@ -145,13 +238,15 @@ function mostrarMais(): void {
 function renderEmpresas(): void {
     const estado = obterSecao("empresas");
     const { alvo } = visaoAtiva();
-    const vazio = `<div class="empty-state">Nenhuma empresa encontrada.</div>`;
+    const vazio =
+        estado.visualizacao === "cards"
+            ? `<div class="empty-state">Nenhuma empresa encontrada.</div>`
+            : `<tr><td colspan="6"><div class="empty-state">Nenhuma empresa encontrada.</div></td></tr>`;
 
-    // Outra aba mexendo em outra seção também chama aqui; sem mudança na
-    // busca, a lista filtrada é a mesma e não precisa ser refeita.
-    if (estado.busca !== buscaAplicada) {
+    const chave = chaveDosFiltros();
+    if (chave !== chaveFiltro) {
         filtradas = empresasFiltradas();
-        buscaAplicada = estado.busca;
+        chaveFiltro = chave;
     }
 
     grid.innerHTML = "";
@@ -165,20 +260,60 @@ function renderEmpresas(): void {
         renderContador();
     }
 
-    grid.classList.toggle("hidden-view", estado.visualizacao !== "cards");
-    lista.classList.toggle("hidden-view", estado.visualizacao !== "list");
+    const emCards = estado.visualizacao === "cards";
+    grid.classList.toggle("hidden-view", !emCards);
+    tabelaWrap.classList.toggle("hidden-view", emCards);
 
     todos("[data-empresa-view]").forEach((botao) => {
-        botao.classList.toggle(
-            "active",
-            dado(botao, "empresaView") === estado.visualizacao,
-        );
+        botao.classList.toggle("active", dado(botao, "empresaView") === estado.visualizacao);
     });
 
     if (busca.value !== estado.busca) busca.value = estado.busca;
+
+    const statusExiste = [...statusFiltro.options].some((opcao) => opcao.value === estado.status);
+    statusFiltro.value = statusExiste ? estado.status : "Todos";
+
+    const regimeExiste = [...regimeFiltro.options].some((opcao) => opcao.value === estado.regime);
+    regimeFiltro.value = regimeExiste ? estado.regime : "Todos";
+
+    atualizarSetasDeOrdem();
 }
 
 busca.addEventListener("input", () => atualizarSecao("empresas", { busca: busca.value }));
+statusFiltro.addEventListener("change", () =>
+    atualizarSecao("empresas", { status: statusFiltro.value }),
+);
+regimeFiltro.addEventListener("change", () =>
+    atualizarSecao("empresas", { regime: regimeFiltro.value }),
+);
+
+porId("empresaLimparFiltros").addEventListener("click", () => {
+    atualizarSecao("empresas", {
+        busca: "",
+        status: "Todos",
+        regime: "Todos",
+        ordem: "nome-asc",
+    });
+});
+
+porId("empresasTabela").addEventListener("click", (evento) => {
+    const ordena = alvoMaisProximo(evento, "[data-ordem-base]");
+    if (ordena) {
+        const base = dado(ordena, "ordemBase");
+        const atual = obterSecao("empresas").ordem;
+        const proxima: OrdemEmpresas =
+            atual === `${base}-asc` ? (`${base}-desc` as OrdemEmpresas) : (`${base}-asc` as OrdemEmpresas);
+        if (ORDENS.includes(proxima)) {
+            atualizarSecao("empresas", { ordem: proxima });
+        }
+        return;
+    }
+
+    const linha = alvoMaisProximo(evento, "tr[data-href]");
+    if (linha && !(evento.target instanceof HTMLAnchorElement)) {
+        window.location.href = linha.dataset.href ?? "";
+    }
+});
 
 mais.addEventListener("click", (evento) => {
     if (alvoMaisProximo(evento, "[data-mostrar-mais]")) {
@@ -186,8 +321,6 @@ mais.addEventListener("click", (evento) => {
     }
 });
 
-// O próximo lote entra sozinho quando o contador chega perto da tela; o botão
-// fica para quem navega pelo teclado ou quando o observador não dispara.
 new IntersectionObserver(
     (entradas) => {
         if (entradas.some((entrada) => entrada.isIntersecting)) {

@@ -46,12 +46,16 @@ export interface ResumoReuniao {
 /** A empresa como a lista de clientes recebe: das fontes, só o total. */
 export interface Empresa {
     id: string;
+    /** Código interno da HC (planilha/automação), ex.: "551". */
+    codigo: string | null;
     nome: string;
     setor: string;
     documento: string | null;
     documentoTipo: "CNPJ" | "CPF" | null;
     status: string;
     statusTag: CorTag;
+    /** Regime do relacionamento financeiro, quando já sincronizado. */
+    regime?: RegimeTributario | string | null;
     /** App Omie + código do cliente; null se ainda não vinculado. */
     omieAppId: number | null;
     omieAppNome?: string | null;
