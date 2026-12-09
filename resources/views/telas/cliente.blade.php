@@ -129,6 +129,15 @@
             </p>
           </div>
           <div class="empresa-treinamentos-list" id="empresaTreinamentosList"></div>
+
+          <div class="empresa-historicos-head">
+            <h3>Histórico de conhecimento</h3>
+            <p>
+              Conversas exportadas do atendimento (Hyperflow), vinculadas pelo código
+              da automação.
+            </p>
+          </div>
+          <div class="empresa-historicos-list" id="empresaHistoricosList"></div>
         </div>
 
         <div class="empresa-financeiro">

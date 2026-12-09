@@ -27,6 +27,7 @@ use Throwable;
  * ?tarefa=honorarios      → hc:sincronizar-honorarios
  * ?tarefa=comercial       → hc:sincronizar-comercial
  * ?tarefa=marketing       → hc:sincronizar-marketing (stub YT/IG)
+ * ?tarefa=historicos      → hc:sincronizar-historicos-drive
  * ?tarefa=omie            → hc:sincronizar-omie
  * ?tarefa=tudo            → empresas + vínculos + honorários + comercial
  * ?tarefa=status          → resultado da última sync
@@ -48,6 +49,7 @@ class AgendarController extends Controller
         'honorarios' => ['hc:sincronizar-honorarios'],
         'comercial' => ['hc:sincronizar-comercial'],
         'marketing' => ['hc:sincronizar-marketing'],
+        'historicos' => ['hc:sincronizar-historicos-drive'],
         'omie' => ['hc:sincronizar-omie'],
         'tudo' => [
             'hc:sincronizar-empresas',

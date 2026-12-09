@@ -110,11 +110,23 @@ export interface FinanceiroEmpresa {
     transacoes: TransacaoEmpresa[];
 }
 
+/** PDF de conversa (Hyperflow) sincronizado do Drive. */
+export interface HistoricoConhecimento {
+    id: number;
+    nome: string;
+    atendente: string | null;
+    busca: string | null;
+    protocolo: string | null;
+    url: string;
+    sincronizadoEm: string | null;
+}
+
 /** Tudo o que o detalhe do cliente mostra, em uma resposta só. */
 export interface DetalheEmpresa {
     empresa: EmpresaDetalhada;
     reunioes: Reuniao[];
     treinamentos: ConteudoTreinamento[];
+    historicosConhecimento: HistoricoConhecimento[];
     /** Nem toda empresa tem relacionamento financeiro registrado. */
     financeiro: FinanceiroEmpresa | null;
 }

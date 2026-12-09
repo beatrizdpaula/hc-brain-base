@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AtualizarOmieEmpresaRequest;
 use App\Http\Resources\EmpresaResource;
+use App\Http\Resources\HistoricoConhecimentoResource;
 use App\Http\Resources\ReuniaoResource;
 use App\Http\Resources\TreinamentoResource;
 use App\Models\Empresa;
@@ -34,7 +35,7 @@ class EmpresaController extends Controller
     {
         $empresa->load([
             'socio', 'fontes', 'ultimaReuniao', 'reunioes.empresa.socio', 'treinamentos',
-            'financeiro', 'receitasMensais', 'transacoes', 'omieApp',
+            'historicosConhecimento', 'financeiro', 'receitasMensais', 'transacoes', 'omieApp',
         ]);
 
         $financeiro = $empresa->financeiro;
@@ -43,6 +44,9 @@ class EmpresaController extends Controller
             'empresa' => new EmpresaResource($empresa),
             'reunioes' => ReuniaoResource::collection($empresa->reunioes),
             'treinamentos' => TreinamentoResource::collection($empresa->treinamentos),
+            'historicosConhecimento' => HistoricoConhecimentoResource::collection(
+                $empresa->historicosConhecimento,
+            ),
             'financeiro' => $financeiro === null ? null : [
                 'regime' => $financeiro->regime,
                 'desde' => $financeiro->desde->format('Y-m-d'),

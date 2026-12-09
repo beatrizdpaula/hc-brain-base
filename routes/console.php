@@ -22,3 +22,5 @@ Schedule::command('hc:sincronizar-omie')->hourly()->withoutOverlapping(120);
 // YouTube/Instagram: 1× ao dia (no free do Render só roda se o cron externo
 // acorda o Web com ?tarefa=schedule — ou dispare ?tarefa=marketing sob demanda).
 Schedule::command('hc:sincronizar-marketing')->dailyAt('07:00')->withoutOverlapping(30);
+// PDFs de conversa no Drive (histórico de conhecimento por empresa).
+Schedule::command('hc:sincronizar-historicos-drive')->dailyAt('07:30')->withoutOverlapping(60);

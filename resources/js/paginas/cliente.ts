@@ -16,6 +16,7 @@ import {
     sincronizarOmieEmpresa,
     type EmpresaDetalhada,
     type FinanceiroEmpresa,
+    type HistoricoConhecimento,
     type OmieAppResumo,
 } from "../dados/empresas.ts";
 import { tagDoStatus, tagDoTipoDeReuniao, type Reuniao } from "../dados/reunioes.ts";
@@ -33,9 +34,8 @@ iniciarPagina("cliente");
 const detalhe = talvez("#empresaDetailView");
 
 if (detalhe) {
-    let { empresa, reunioes, treinamentos, financeiro } = await carregarEmpresa(
-        dado(detalhe, "empresaId"),
-    );
+    let { empresa, reunioes, treinamentos, historicosConhecimento, financeiro } =
+        await carregarEmpresa(dado(detalhe, "empresaId"));
     const { apps: omieApps } = await carregarOmieApps();
 
     detalhe.classList.add("active");
@@ -46,6 +46,7 @@ if (detalhe) {
         renderFontes(empresa);
         renderReunioes(reunioes);
         renderTreinamentos(empresa, treinamentos);
+        renderHistoricos(historicosConhecimento);
         renderOmie(empresa, omieApps);
         renderFinanceiro(empresa, reunioes.length, financeiro);
         desenharIcones();
@@ -104,6 +105,7 @@ if (detalhe) {
             empresa = detalheAtualizado.empresa;
             reunioes = detalheAtualizado.reunioes;
             treinamentos = detalheAtualizado.treinamentos;
+            historicosConhecimento = detalheAtualizado.historicosConhecimento ?? [];
             financeiro = detalheAtualizado.financeiro;
             desenharTudo();
             status.textContent = "Financeiro atualizado a partir do Omie.";
@@ -292,6 +294,40 @@ function renderTreinamentos(empresa: EmpresaDetalhada, treinamentos: ConteudoTre
             );
         });
     });
+}
+
+function renderHistoricos(historicos: HistoricoConhecimento[]): void {
+    const lista = porId("empresaHistoricosList");
+
+    lista.innerHTML = historicos.length
+        ? historicos
+              .map((item) => {
+                  const detalhes = [
+                      item.atendente ? item.atendente.replaceAll("_", " ") : null,
+                      item.protocolo ? `Protocolo ${item.protocolo}` : null,
+                      item.busca ? `Busca ${item.busca}` : null,
+                  ]
+                      .filter(Boolean)
+                      .join(" · ");
+
+                  return `
+            <a
+              class="empresa-historico-item"
+              href="${escapar(item.url)}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span class="icone-quadro gray">${icone("file-text")}</span>
+              <span class="empresa-historico-texto">
+                <strong>${escapar(item.nome)}</strong>
+                <small>${escapar(detalhes || "PDF no Google Drive")}</small>
+              </span>
+              <span class="empresa-historico-abrir" aria-hidden="true">${icone("external-link")}</span>
+            </a>
+          `;
+              })
+              .join("")
+        : `<div class="empty-state">Nenhum histórico de conversa sincronizado para esta empresa ainda.</div>`;
 }
 
 function renderFinanceiro(
