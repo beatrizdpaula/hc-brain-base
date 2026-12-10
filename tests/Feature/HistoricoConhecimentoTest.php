@@ -133,6 +133,34 @@ class HistoricoConhecimentoTest extends TestCase
             );
     }
 
+    public function test_lista_de_empresas_traz_total_de_historicos(): void
+    {
+        $this->seed(UsuarioSeeder::class);
+        $empresa = $this->empresaComAutomacao(843, 'clinica-vida', 'Clínica Vida');
+
+        HistoricoConhecimento::query()->create([
+            'empresa_id' => $empresa->id,
+            'automacao_empresa_id' => 843,
+            'drive_file_id' => 'file-843',
+            'nome' => 'Amanda_Maria__empresa_843__busca_843A__protocolo_0203263885421.pdf',
+            'atendente' => 'Amanda_Maria',
+            'busca' => '843A',
+            'protocolo' => '0203263885421',
+            'url_drive' => 'https://drive.google.com/file/d/file-843/view',
+            'sincronizado_em' => now(),
+        ]);
+
+        $empresas = $this->actingAs(User::firstOrFail())
+            ->getJson('/api/empresas')
+            ->assertOk()
+            ->json('data');
+
+        $this->assertSame(
+            1,
+            collect($empresas)->firstWhere('id', 'clinica-vida')['totalHistoricosConhecimento'],
+        );
+    }
+
     public function test_tarefa_historicos_no_agendar_dispara_o_comando(): void
     {
         config(['hc.schedule_token' => 'segredo-de-teste']);

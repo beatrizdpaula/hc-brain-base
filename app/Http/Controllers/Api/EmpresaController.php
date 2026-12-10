@@ -23,7 +23,7 @@ class EmpresaController extends Controller
     public function index(): AnonymousResourceCollection
     {
         $empresas = Empresa::with(['socio', 'ultimaReuniao', 'financeiro:id,empresa_id,regime'])
-            ->withCount(['reunioes', 'fontes'])
+            ->withCount(['reunioes', 'fontes', 'historicosConhecimento'])
             ->orderBy('nome')
             ->get();
 

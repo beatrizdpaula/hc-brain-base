@@ -63,6 +63,8 @@ export interface Empresa {
     socio: SocioEmpresa;
     totalFontes: number;
     totalReunioes: number;
+    /** PDFs de conversa sincronizados do Drive para esta empresa. */
+    totalHistoricosConhecimento: number;
     ultimaReuniao: ResumoReuniao | null;
 }
 

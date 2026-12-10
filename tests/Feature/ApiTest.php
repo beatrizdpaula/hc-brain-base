@@ -93,7 +93,7 @@ class ApiTest extends TestCase
             ->assertJsonStructure([
                 'data' => [[
                     'id', 'codigo', 'nome', 'setor', 'documento', 'documentoTipo',
-                    'statusTag', 'regime', 'socio', 'totalReunioes',
+                    'statusTag', 'regime', 'socio', 'totalReunioes', 'totalHistoricosConhecimento',
                 ]],
             ]);
     }
@@ -108,6 +108,7 @@ class ApiTest extends TestCase
 
         $this->assertSame(4, $empresaX['totalFontes']);
         $this->assertSame(3, $empresaX['totalReunioes']);
+        $this->assertSame(0, $empresaX['totalHistoricosConhecimento']);
         $this->assertSame(['tipo' => $ultima->tipo, 'data' => $ultima->data->format('d/m/Y')], $empresaX['ultimaReuniao']);
         $this->assertArrayNotHasKey('fontes', $empresaX);
     }

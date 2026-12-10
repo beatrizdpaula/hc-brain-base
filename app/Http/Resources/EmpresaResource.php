@@ -47,6 +47,8 @@ class EmpresaResource extends JsonResource
             ])->all()),
             'totalFontes' => $this->fontes_count ?? $this->fontes()->count(),
             'totalReunioes' => $this->reunioes_count ?? $this->reunioes()->count(),
+            'totalHistoricosConhecimento' => $this->historicos_conhecimento_count
+                ?? $this->historicosConhecimento()->count(),
             'ultimaReuniao' => $this->whenLoaded('ultimaReuniao', fn () => $this->ultimaReuniao === null ? null : [
                 'tipo' => $this->ultimaReuniao->tipo,
                 'data' => $this->ultimaReuniao->data->format('d/m/Y'),
