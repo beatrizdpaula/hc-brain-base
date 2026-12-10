@@ -106,6 +106,48 @@ class HistoricoConhecimentoTest extends TestCase
         $this->assertSame(999, $semCarteira->automacao_empresa_id);
     }
 
+    public function test_vincula_pelo_codigo_quando_o_automacao_id_nao_existe(): void
+    {
+        $empresa = $this->empresaComAutomacao(10, 'clinica-codigo', 'Clínica Código');
+        $empresa->update(['codigo' => '551']);
+        $this->empresaComAutomacao(843, 'clinica-vida', 'Clínica Vida');
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'www.googleapis.com/drive/v3/files*' => function ($request) {
+                if (str_contains((string) $request['q'], "'pasta-raiz-teste'")) {
+                    return Http::response(['files' => [
+                        [
+                            'id' => 'file-551',
+                            'name' => 'Bot__empresa_551__busca_551A__protocolo_1.pdf',
+                            'mimeType' => 'application/pdf',
+                        ],
+                        [
+                            'id' => 'file-843',
+                            'name' => 'Bot__empresa_843__busca_843A__protocolo_2.pdf',
+                            'mimeType' => 'application/pdf',
+                        ],
+                    ]]);
+                }
+
+                return Http::response(['files' => []]);
+            },
+        ]);
+
+        $this->artisan('hc:sincronizar-historicos-drive')
+            ->assertSuccessful()
+            ->expectsOutputToContain('1 vinculado(s) pelo código');
+
+        $this->assertSame(
+            'clinica-codigo',
+            HistoricoConhecimento::query()->where('drive_file_id', 'file-551')->value('empresa_id'),
+        );
+        $this->assertSame(
+            'clinica-vida',
+            HistoricoConhecimento::query()->where('drive_file_id', 'file-843')->value('empresa_id'),
+        );
+    }
+
     public function test_detalhe_da_empresa_traz_historicos_de_conhecimento(): void
     {
         $this->seed(UsuarioSeeder::class);

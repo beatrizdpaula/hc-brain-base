@@ -40,14 +40,17 @@ class SincronizarHistoricosDrive extends Command
             return self::FAILURE;
         }
 
-        $empresaPorAutomacao = Empresa::query()
-            ->whereNotNull('automacao_id')
-            ->pluck('id', 'automacao_id')
+        $empresas = Empresa::query()->get(['id', 'automacao_id', 'codigo']);
+        $empresaPorAutomacao = $empresas->whereNotNull('automacao_id')->pluck('id', 'automacao_id')->all();
+        $empresaPorCodigo = $empresas
+            ->filter(fn (Empresa $empresa) => filled($empresa->codigo) && ctype_digit(trim((string) $empresa->codigo)))
+            ->mapWithKeys(fn (Empresa $empresa) => [(int) trim((string) $empresa->codigo) => $empresa->id])
             ->all();
 
         $novos = 0;
         $atualizados = 0;
         $semEmpresa = 0;
+        $porCodigo = 0;
         $ignorados = 0;
         $agora = now();
 
@@ -62,6 +65,11 @@ class SincronizarHistoricosDrive extends Command
 
             $automacaoId = $meta['automacao_empresa_id'];
             $empresaId = $empresaPorAutomacao[$automacaoId] ?? null;
+
+            if ($empresaId === null && isset($empresaPorCodigo[$automacaoId])) {
+                $empresaId = $empresaPorCodigo[$automacaoId];
+                $porCodigo++;
+            }
 
             if ($empresaId === null) {
                 $semEmpresa++;
@@ -97,13 +105,21 @@ class SincronizarHistoricosDrive extends Command
         }
 
         $this->components->info(sprintf(
-            'Históricos Drive: %d PDF(s) lidos, %d novo(s), %d atualizado(s), %d sem empresa na carteira, %d ignorado(s).',
+            'Históricos Drive: %d PDF(s) lidos, %d novo(s), %d atualizado(s), %d vinculado(s) pelo código, %d sem empresa na carteira, %d ignorado(s). Leitura: %s.',
             count($pdfs),
             $novos,
             $atualizados,
+            $porCodigo,
             $semEmpresa,
             $ignorados,
+            GoogleDrive::fonteDaUltimaListagem(),
         ));
+
+        if (GoogleDrive::fonteDaUltimaListagem() !== 'api') {
+            $this->components->warn(
+                'Sem Drive API: a listagem pública pode não trazer todos os PDFs de pastas grandes. Defina HC_DRIVE_API_KEY.',
+            );
+        }
 
         return self::SUCCESS;
     }

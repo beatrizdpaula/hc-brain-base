@@ -54,11 +54,30 @@ final class GoogleDrive
             throw new RuntimeException('Configure hc.historicos_drive.pasta_id (HC_DRIVE_HISTORICOS_FOLDER_ID).');
         }
 
+        self::$fontesUsadas = [];
         $pdfs = [];
         self::coletar($raiz, null, $pdfs);
 
         return $pdfs;
     }
+
+    /**
+     * Como a última listagem leu o Drive: "api" (completa), "público" (página
+     * compartilhada, pode faltar arquivo em pasta grande) ou "misto".
+     */
+    public static function fonteDaUltimaListagem(): string
+    {
+        $fontes = array_unique(self::$fontesUsadas);
+
+        return match (true) {
+            $fontes === [] => 'nenhuma',
+            count($fontes) > 1 => 'misto',
+            default => $fontes[0],
+        };
+    }
+
+    /** @var list<string> */
+    private static array $fontesUsadas = [];
 
     /**
      * Extrai empresa/busca/protocolo/atendente do nome do arquivo Hyperflow.
@@ -119,11 +138,16 @@ final class GoogleDrive
     {
         if (self::chaveApi() !== null) {
             try {
-                return self::listarViaApi($pastaId);
+                $itens = self::listarViaApi($pastaId);
+                self::$fontesUsadas[] = 'api';
+
+                return $itens;
             } catch (Throwable $erro) {
                 report($erro);
             }
         }
+
+        self::$fontesUsadas[] = 'público';
 
         return self::listarViaPublico($pastaId);
     }
