@@ -526,6 +526,73 @@
     font-size: var(--texto-sm);
 }
 
+.empresa-historicos-head {
+    padding: var(--esp-4) var(--esp-5) var(--esp-2);
+    border-top: 1px solid var(--border);
+}
+
+.empresa-historicos-head h3 {
+    margin: 0;
+    font-size: var(--texto-base);
+    font-weight: var(--peso-medio);
+}
+
+.empresa-historicos-head p {
+    margin-top: 2px;
+    color: var(--texto-suave);
+    font-size: var(--texto-sm);
+}
+
+.empresa-historicos-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--esp-2);
+    padding: var(--esp-3) var(--esp-5) var(--esp-5);
+}
+
+.empresa-historico-item {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-3);
+    padding: var(--esp-3);
+    border: 1px solid var(--border);
+    border-radius: var(--raio-sm);
+    background: var(--surface-alto);
+    text-decoration: none;
+    color: inherit;
+    transition: var(--transicao);
+}
+
+.empresa-historico-item:hover {
+    border-color: var(--border-forte);
+    background: var(--surface-hover);
+}
+
+.empresa-historico-texto {
+    min-width: 0;
+    flex: 1;
+}
+
+.empresa-historico-texto strong {
+    display: block;
+    overflow: hidden;
+    color: var(--texto-forte);
+    font-size: var(--texto-sm);
+    font-weight: var(--peso-medio);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.empresa-historico-texto small {
+    color: var(--texto-suave);
+    font-size: var(--texto-sm);
+}
+
+.empresa-historico-abrir {
+    display: inline-flex;
+    color: var(--texto-suave);
+}
+
 /* --------------------------------------------------------------------------
    FINANCEIRO DETALHADO
    -------------------------------------------------------------------------- */

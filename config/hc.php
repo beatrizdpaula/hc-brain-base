@@ -95,6 +95,20 @@ return [
         'instagram_user_id' => env('HC_INSTAGRAM_USER_ID'),
     ],
 
+    /*
+    | PDFs de conversa (Hyperflow) no Google Drive — histórico de conhecimento
+    | por empresa. A pasta é organizada por atendente; o nome do arquivo traz
+    | empresa_{automacao_id}. Sem API key, a sync lê a pasta pública compartilhada.
+    */
+    'historicos_drive' => [
+        'pasta_id' => env(
+            'HC_DRIVE_HISTORICOS_FOLDER_ID',
+            '15oXcPuHQhOUDah-6xlpOM2uzG2comqMz',
+        ),
+        /* Opcional: Drive API v3. Sem chave, usa listagem pública da pasta. */
+        'api_key' => env('HC_DRIVE_API_KEY'),
+    ],
+
     'documentos' => [
 
         /*

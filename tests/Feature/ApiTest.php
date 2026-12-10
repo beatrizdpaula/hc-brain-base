@@ -120,7 +120,9 @@ class ApiTest extends TestCase
             ->assertJsonPath('empresa.nome', 'Empresa X')
             ->assertJsonPath('empresa.socio.nome', 'Flávia Silva')
             ->assertJsonPath('financeiro', null)
-            ->assertJsonStructure(['empresa', 'reunioes', 'treinamentos', 'financeiro']);
+            ->assertJsonStructure([
+                'empresa', 'reunioes', 'treinamentos', 'historicosConhecimento', 'financeiro',
+            ]);
     }
 
     public function test_empresa_inexistente_responde_404(): void
