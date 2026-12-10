@@ -45,6 +45,14 @@
           <option value="Sem regime">Sem regime</option>
         </select>
       </div>
+      <div class="empresas-filtro">
+        <label for="empresaHistoricoFilter">Histórico de conhecimento</label>
+        <select id="empresaHistoricoFilter">
+          <option value="Todos">Todos</option>
+          <option value="Com PDF">Com PDF</option>
+          <option value="Sem PDF">Sem PDF</option>
+        </select>
+      </div>
       <div class="empresas-filtro-acoes">
         <div class="view-toggle" id="empresaViewToggle">
           <button type="button" class="active" data-empresa-view="list">Lista</button>

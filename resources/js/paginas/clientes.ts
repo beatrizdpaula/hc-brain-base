@@ -17,6 +17,7 @@ import {
     atualizarSecao,
     observarEstado,
     obterSecao,
+    type FiltroHistoricoConhecimento,
     type OrdemEmpresas,
     type VisualizacaoLista,
 } from "../comum/estado.ts";
@@ -34,6 +35,7 @@ const mais = porId("empresasMais");
 const busca = campo("empresaSearch");
 const statusFiltro = selecao("empresaStatusFilter");
 const regimeFiltro = selecao("empresaRegimeFilter");
+const historicoFiltro = selecao("empresaHistoricoFilter");
 
 /** Quantas empresas entram na tela de cada vez. */
 const LOTE = 60;
@@ -65,7 +67,7 @@ function preencherStatus(): void {
 
 function chaveDosFiltros(): string {
     const estado = obterSecao("empresas");
-    return [estado.busca, estado.status, estado.regime, estado.ordem].join("\0");
+    return [estado.busca, estado.status, estado.regime, estado.historico, estado.ordem].join("\0");
 }
 
 function regimeDa(empresa: Empresa): string {
@@ -103,6 +105,14 @@ function empresasFiltradas(): Empresa[] {
             }
 
             if (estado.regime !== "Todos" && regimeDa(empresa) !== estado.regime) {
+                return false;
+            }
+
+            const totalPdfs = empresa.totalHistoricosConhecimento ?? 0;
+            if (estado.historico === "Com PDF" && totalPdfs < 1) {
+                return false;
+            }
+            if (estado.historico === "Sem PDF" && totalPdfs > 0) {
                 return false;
             }
 
@@ -154,7 +164,7 @@ function renderEmpresaCard(empresa: Empresa): string {
       <dl class="empresa-stats-row">
         <div><dt>Reuniões</dt><dd>${empresa.totalReunioes}</dd></div>
         <div><dt>Fontes</dt><dd>${empresa.totalFontes}</dd></div>
-        <div><dt>Regime</dt><dd>${escapar(regimeDa(empresa))}</dd></div>
+        <div><dt>PDFs</dt><dd>${empresa.totalHistoricosConhecimento ?? 0}</dd></div>
       </dl>
     </a>
   `;
@@ -276,6 +286,11 @@ function renderEmpresas(): void {
     const regimeExiste = [...regimeFiltro.options].some((opcao) => opcao.value === estado.regime);
     regimeFiltro.value = regimeExiste ? estado.regime : "Todos";
 
+    const historicoExiste = [...historicoFiltro.options].some(
+        (opcao) => opcao.value === estado.historico,
+    );
+    historicoFiltro.value = historicoExiste ? estado.historico : "Todos";
+
     atualizarSetasDeOrdem();
 }
 
@@ -286,12 +301,18 @@ statusFiltro.addEventListener("change", () =>
 regimeFiltro.addEventListener("change", () =>
     atualizarSecao("empresas", { regime: regimeFiltro.value }),
 );
+historicoFiltro.addEventListener("change", () =>
+    atualizarSecao("empresas", {
+        historico: historicoFiltro.value as FiltroHistoricoConhecimento,
+    }),
+);
 
 porId("empresaLimparFiltros").addEventListener("click", () => {
     atualizarSecao("empresas", {
         busca: "",
         status: "Todos",
         regime: "Todos",
+        historico: "Todos",
         ordem: "nome-asc",
     });
 });

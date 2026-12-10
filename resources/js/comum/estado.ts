@@ -68,10 +68,14 @@ export interface EstadoReunioes {
 
 export type OrdemEmpresas = "nome-asc" | "nome-desc" | "codigo-asc" | "codigo-desc";
 
+/** Filtro da lista: todas, só com PDF de conversa, ou sem. */
+export type FiltroHistoricoConhecimento = "Todos" | "Com PDF" | "Sem PDF";
+
 export interface EstadoEmpresas {
     busca: string;
     status: string;
     regime: string;
+    historico: FiltroHistoricoConhecimento;
     ordem: OrdemEmpresas;
     visualizacao: VisualizacaoLista;
 }
@@ -190,7 +194,14 @@ const ESTADO_PADRAO: Estado = {
         escalaCalendario: "mes",
         ancoraCalendario: null,
     },
-    empresas: { busca: "", status: "Todos", regime: "Todos", ordem: "nome-asc", visualizacao: "list" },
+    empresas: {
+        busca: "",
+        status: "Todos",
+        regime: "Todos",
+        historico: "Todos",
+        ordem: "nome-asc",
+        visualizacao: "list",
+    },
     usuarios: {
         busca: "",
         perfil: "Todos",
