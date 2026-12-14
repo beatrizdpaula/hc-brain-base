@@ -13,7 +13,9 @@ use Tests\TestCase;
 
 /**
  * Usuários é só do Administrador; Financeiro é de Administrador e Gestor.
- * A regra vale para o menu, a URL, a API, a ficha do cliente e a Sofia.
+ * Comercial, Financeiro e a operação ficam com o próprio departamento; o
+ * Administrador e a área Gestão veem todos. A regra vale para o menu, a URL,
+ * a API, o Início, a Pesquisa, a ficha do cliente e a Sofia.
  */
 class AcessoPorPerfilTest extends TestCase
 {
@@ -26,33 +28,92 @@ class AcessoPorPerfilTest extends TestCase
         $this->seed();
     }
 
-    private function usuario(string $perfil): User
+    private function usuario(string $perfil, string $area = 'Gestão'): User
     {
-        return User::query()->where('perfil', $perfil)->where('status', 'Ativo')->firstOrFail();
+        return User::create([
+            'name' => "{$perfil} de {$area}",
+            'email' => fake()->unique()->safeEmail(),
+            'password' => 'senha-forte-123',
+            'perfil' => $perfil,
+            'area' => $area,
+            'status' => 'Ativo',
+        ]);
     }
 
-    /** @return array<string, array{string, string, bool}> */
+    /** @return array<string, array{string, string, string, bool}> */
     public static function matrizDeAcesso(): array
     {
         return [
-            'administrador abre usuários' => ['Administrador', 'usuarios', true],
-            'gestor não abre usuários' => ['Gestor', 'usuarios', false],
-            'colaborador não abre usuários' => ['Colaborador', 'usuarios', false],
-            'administrador abre financeiro' => ['Administrador', 'financeiro', true],
-            'gestor abre financeiro' => ['Gestor', 'financeiro', true],
-            'colaborador não abre financeiro' => ['Colaborador', 'financeiro', false],
-            'colaborador não abre gestão' => ['Colaborador', 'gestao', false],
-            'colaborador abre comercial' => ['Colaborador', 'comercial', true],
-            'colaborador abre marketing' => ['Colaborador', 'marketing', true],
-            'colaborador abre novos clientes e distratos' => ['Colaborador', 'movimentacao', true],
+            'administrador abre usuários' => ['Administrador', 'Comercial', 'usuarios', true],
+            'gestor não abre usuários' => ['Gestor', 'Gestão', 'usuarios', false],
+            'colaborador não abre usuários' => ['Colaborador', 'Gestão', 'usuarios', false],
+            'administrador de outra área abre financeiro' => ['Administrador', 'Comercial', 'financeiro', true],
+            'gestor do financeiro abre financeiro' => ['Gestor', 'Financeiro', 'financeiro', true],
+            'gestor da gestão abre financeiro' => ['Gestor', 'Gestão', 'financeiro', true],
+            'gestor do comercial não abre financeiro' => ['Gestor', 'Comercial', 'financeiro', false],
+            'colaborador do financeiro não abre financeiro' => ['Colaborador', 'Financeiro', 'financeiro', false],
+            'colaborador não abre gestão' => ['Colaborador', 'Gestão', 'gestao', false],
+            'gestor de operações abre gestão' => ['Gestor', 'Operações', 'gestao', true],
+            'comercial abre comercial' => ['Colaborador', 'Comercial', 'comercial', true],
+            'comercial abre marketing' => ['Colaborador', 'Comercial', 'marketing', true],
+            'comercial abre novos clientes e distratos' => ['Colaborador', 'Comercial', 'movimentacao', true],
+            'comercial não abre reuniões' => ['Colaborador', 'Comercial', 'reunioes', false],
+            'comercial não abre relatórios' => ['Colaborador', 'Comercial', 'relatorios', false],
+            'comercial abre clientes' => ['Colaborador', 'Comercial', 'clientes', true],
+            'operações não abre comercial' => ['Colaborador', 'Operações', 'comercial', false],
+            'atendimento abre reuniões' => ['Colaborador', 'Atendimento', 'reunioes', true],
+            'projetos abre processos' => ['Colaborador', 'Projetos', 'processos', true],
+            'gestão abre comercial' => ['Colaborador', 'Gestão', 'comercial', true],
+            'gestão abre reuniões' => ['Colaborador', 'Gestão', 'reunioes', true],
         ];
     }
 
     #[DataProvider('matrizDeAcesso')]
-    public function test_perfil_abre_so_as_telas_permitidas(string $perfil, string $tela, bool $abre): void
+    public function test_perfil_e_area_abrem_so_as_telas_permitidas(string $perfil, string $area, string $tela, bool $abre): void
     {
-        $this->assertSame($abre, Telas::perfilAcessa($perfil, $tela));
-        $this->assertSame($abre, in_array($tela, array_column(Telas::menuPara($this->usuario($perfil)), 'id'), true));
+        $this->assertSame($abre, Telas::acessa($perfil, $area, $tela));
+        $this->assertSame($abre, in_array($tela, array_column(Telas::menuPara($this->usuario($perfil, $area)), 'id'), true));
+    }
+
+    public function test_outro_departamento_nao_abre_a_tela_nem_a_api(): void
+    {
+        $comercial = $this->usuario('Colaborador', 'Comercial');
+        $this->actingAs($comercial)->get('/reunioes')->assertForbidden();
+        $this->getJson('/api/projetos')->assertForbidden();
+        $this->postJson('/api/processos', [])->assertForbidden();
+        $this->getJson('/api/comercial')->assertOk();
+
+        $this->actingAs($this->usuario('Colaborador', 'Atendimento'))->getJson('/api/comercial')->assertForbidden();
+        $this->getJson('/api/reunioes')->assertOk();
+    }
+
+    public function test_inicio_e_pesquisa_nao_mostram_reunioes_e_projetos_a_outro_departamento(): void
+    {
+        $this->actingAs($this->usuario('Colaborador', 'Comercial'));
+
+        $inicio = $this->getJson('/api/inicio')->assertOk();
+        $this->assertSame([], $inicio->json('proximasReunioes'));
+        $this->assertEmpty(array_intersect(['reunioes', 'projetos'], array_column($inicio->json('atividade'), 'destino')));
+
+        $tipos = array_column($this->getJson('/api/pesquisa')->assertOk()->json(), 'type');
+        $this->assertNotContains('Reunião', $tipos);
+        $this->assertNotContains('Projeto', $tipos);
+
+        $this->actingAs($this->usuario('Colaborador', 'Operações'));
+        $this->assertContains('Projeto', array_column($this->getJson('/api/pesquisa')->json(), 'type'));
+    }
+
+    public function test_sofia_nao_consulta_reunioes_nem_cria_projeto_para_outro_departamento(): void
+    {
+        SofiaContexto::definir($this->usuario('Colaborador', 'Comercial'), 'search');
+
+        $nomes = array_column(array_column(SofiaTools::definicoes(), 'function'), 'name');
+        $this->assertNotContains('listar_reunioes', $nomes);
+        $this->assertNotContains('criar_projeto', $nomes);
+        $this->assertContains('buscar_empresas', $nomes);
+
+        $resposta = json_decode(SofiaTools::executar('listar_reunioes', []), true);
+        $this->assertSame('Quem pergunta não tem acesso a Reuniões no HC Brain.', $resposta['erro']);
     }
 
     public function test_gestor_nao_cria_administrador_pela_api(): void
@@ -88,7 +149,7 @@ class AcessoPorPerfilTest extends TestCase
 
     public function test_colaborador_nao_abre_o_financeiro_nem_a_api(): void
     {
-        $this->actingAs($this->usuario('Colaborador'))->get('/financeiro')->assertForbidden();
+        $this->actingAs($this->usuario('Colaborador', 'Financeiro'))->get('/financeiro')->assertForbidden();
         $this->getJson('/api/financeiro')->assertForbidden();
         $this->postJson('/api/empresas/empresaX/omie/sincronizar')->assertForbidden();
     }
@@ -97,7 +158,7 @@ class AcessoPorPerfilTest extends TestCase
     {
         $this->withoutVite();
 
-        $this->actingAs($this->usuario('Gestor'))->get('/financeiro')->assertOk();
+        $this->actingAs($this->usuario('Gestor', 'Financeiro'))->get('/financeiro')->assertOk();
         $this->getJson('/api/financeiro')->assertOk();
     }
 
@@ -169,7 +230,7 @@ class AcessoPorPerfilTest extends TestCase
             'perfil' => 'Administrador',
         ]), true);
 
-        $this->assertSame('Só um administrador consulta ou cria usuários do HC Brain.', $resposta['erro']);
+        $this->assertSame('Quem pergunta não tem acesso a Usuários no HC Brain.', $resposta['erro']);
         $this->assertDatabaseMissing('users', ['email' => 'pela.sofia@healthcare.com.br']);
     }
 

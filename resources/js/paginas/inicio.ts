@@ -11,11 +11,11 @@ import {
     type ItemDeAtividade,
 } from "../dados/projetos.ts";
 import type { CorTag } from "../dados/empresas.ts";
-import { campo, dado, enviarComEnter, porId, todos } from "../comum/dom.ts";
+import { campo, dado, enviarComEnter, porId, talvez, todos } from "../comum/dom.ts";
 import { atualizarSecao } from "../comum/estado.ts";
 import { escapar, numero } from "../comum/formato.ts";
 import { desenharIcones, icone, type NomeDeIcone } from "../comum/icones.ts";
-import { caminhoDaPagina } from "../comum/paginas.ts";
+import { abreTela, caminhoDaPagina } from "../comum/paginas.ts";
 import { iniciarPagina } from "../comum/shell.ts";
 
 interface Atalho {
@@ -125,7 +125,7 @@ const AREAS: { chave: keyof ContadoresDoInicio; pagina: string; rotulo: string }
     { chave: "treinamentos", pagina: "treinamentos", rotulo: "Conteúdos de treinamento" },
 ];
 
-porId("atalhosGrid").innerHTML = ATALHOS.map(
+porId("atalhosGrid").innerHTML = ATALHOS.filter((atalho) => abreTela(atalho.pagina)).map(
     (atalho) => `
     <a class="card shortcut" href="${caminhoDaPagina(atalho.pagina)}">
       <span class="icone-quadro ${atalho.cor}">${icone(atalho.icone)}</span>
@@ -147,15 +147,18 @@ porId("inicioMetrics").innerHTML = METRICAS.map(
   `,
 ).join("");
 
-porId("proximasReunioes").innerHTML = proximasReunioes.length
-    ? proximasReunioes.map(linhaDeAtividade).join("")
-    : `<div class="empty-state">Nenhuma reunião agendada a partir de hoje.</div>`;
+const painelDeReunioes = talvez("#proximasReunioes");
+if (painelDeReunioes) {
+    painelDeReunioes.innerHTML = proximasReunioes.length
+        ? proximasReunioes.map(linhaDeAtividade).join("")
+        : `<div class="empty-state">Nenhuma reunião agendada a partir de hoje.</div>`;
+}
 
 porId("atividadeRecente").innerHTML = atividade.length
     ? atividade.map(linhaDeAtividade).join("")
     : `<div class="empty-state">Nada no histórico recente ainda.</div>`;
 
-porId("areasAcessadas").innerHTML = AREAS.map(
+porId("areasAcessadas").innerHTML = AREAS.filter((area) => abreTela(area.pagina)).map(
     (area) => `
     <a class="list-item area-item" href="${caminhoDaPagina(area.pagina)}">
       <span>${escapar(area.rotulo)}</span>

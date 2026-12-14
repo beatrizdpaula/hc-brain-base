@@ -19,6 +19,11 @@ export function paginaPorId(id: string): Pagina | undefined {
     );
 }
 
+/** O servidor só manda no menu as telas que o perfil e a área de quem está logado abrem. */
+export function abreTela(id: string): boolean {
+    return PAGINAS.some((pagina) => pagina.id === id);
+}
+
 /** Caminho navegável de uma tela, com os parâmetros da rota já aplicados. */
 export function caminhoDaPagina(
     id: string,

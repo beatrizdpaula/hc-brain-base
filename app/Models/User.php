@@ -34,6 +34,12 @@ class User extends Authenticatable
     /** Perfis que gerenciam os acessos (tela de Usuários e a Sofia criando contas). */
     public const PERFIS_ADMINISTRACAO = ['Administrador'];
 
+    /** Área que enxerga as telas de todos os departamentos, como o Administrador. */
+    public const AREA_GESTAO = 'Gestão';
+
+    /** Departamentos da operação: Reuniões, Projetos, Processos e Relatórios. */
+    public const AREAS_OPERACAO = ['Operações', 'Atendimento', 'Projetos'];
+
     protected function casts(): array
     {
         return [
@@ -48,10 +54,10 @@ class User extends Authenticatable
         return $this->perfil === 'Administrador';
     }
 
-    /** Se o perfil abre a tela, conforme os `perfis` do mapa em Telas. */
+    /** Se o perfil e a área abrem a tela, conforme os `perfis` e as `areas` do mapa em Telas. */
     public function acessaTela(string $id): bool
     {
-        return Telas::perfilAcessa((string) $this->perfil, $id);
+        return Telas::acessa((string) $this->perfil, (string) $this->area, $id);
     }
 
     public function sofiaConversas(): HasMany

@@ -54,22 +54,24 @@ Route::middleware('auth')->group(function () {
     Route::get('/gestao', [TelaController::class, 'gestao'])->middleware('tela:gestao')->name('gestao');
     Route::get('/clientes', [TelaController::class, 'clientes'])->name('clientes');
     Route::get('/clientes/{empresa}', [TelaController::class, 'cliente'])->name('cliente');
-    Route::get('/movimentacao', [TelaController::class, 'movimentacao'])->name('movimentacao');
+    Route::get('/movimentacao', [TelaController::class, 'movimentacao'])->middleware('tela:movimentacao')->name('movimentacao');
     Route::get('/usuarios', [TelaController::class, 'usuarios'])->middleware('tela:usuarios')->name('usuarios');
-    Route::get('/comercial', [TelaController::class, 'comercial'])->name('comercial');
-    Route::get('/marketing', [TelaController::class, 'marketing'])->name('marketing');
-    Route::get('/reunioes', [TelaController::class, 'reunioes'])->name('reunioes');
+    Route::get('/comercial', [TelaController::class, 'comercial'])->middleware('tela:comercial')->name('comercial');
+    Route::get('/marketing', [TelaController::class, 'marketing'])->middleware('tela:marketing')->name('marketing');
+    Route::get('/reunioes', [TelaController::class, 'reunioes'])->middleware('tela:reunioes')->name('reunioes');
     Route::get('/financeiro', [TelaController::class, 'financeiro'])->middleware('tela:financeiro')->name('financeiro');
-    Route::get('/projetos', [TelaController::class, 'projetos'])->name('projetos');
-    Route::get('/processos', [TelaController::class, 'processos'])->name('processos');
-    Route::get('/relatorios', [TelaController::class, 'relatorios'])->name('relatorios');
+    Route::get('/projetos', [TelaController::class, 'projetos'])->middleware('tela:projetos')->name('projetos');
+    Route::get('/processos', [TelaController::class, 'processos'])->middleware('tela:processos')->name('processos');
+    Route::get('/relatorios', [TelaController::class, 'relatorios'])->middleware('tela:relatorios')->name('relatorios');
     Route::get('/perfil', [TelaController::class, 'perfil'])->name('perfil');
 
     Route::get('/google/conectar', [GoogleController::class, 'conectar'])->name('google.conectar');
     Route::get('/google/retorno', [GoogleController::class, 'retorno'])->name('google.retorno');
 
-    Route::get('/youtube/conectar', [YoutubeAnalyticsController::class, 'conectar'])->name('youtube.conectar');
-    Route::get('/youtube/retorno', [YoutubeAnalyticsController::class, 'retorno'])->name('youtube.retorno');
+    Route::middleware('tela:marketing')->group(function () {
+        Route::get('/youtube/conectar', [YoutubeAnalyticsController::class, 'conectar'])->name('youtube.conectar');
+        Route::get('/youtube/retorno', [YoutubeAnalyticsController::class, 'retorno'])->name('youtube.retorno');
+    });
 
     Route::prefix('api')->group(function () {
         Route::get('/contadores', [Api\ContadorController::class, 'index']);
@@ -78,16 +80,20 @@ Route::middleware('auth')->group(function () {
             Route::get('/gestao/periodos', [Api\GestaoController::class, 'periodos']);
             Route::get('/gestao/{periodo}', [Api\GestaoController::class, 'show']);
         });
-        Route::get('/comercial', [Api\ComercialController::class, 'index']);
-        Route::get('/comercial/{periodo}', [Api\ComercialController::class, 'show']);
-        Route::get('/marketing/periodos', [Api\MarketingController::class, 'periodos']);
-        Route::get('/marketing/youtube-analytics', [Api\YoutubeAnalyticsContaController::class, 'show']);
-        Route::delete('/marketing/youtube-analytics', [Api\YoutubeAnalyticsContaController::class, 'destroy']);
-        Route::get('/marketing/ideias', [Api\MarketingController::class, 'ideias']);
-        Route::post('/marketing/ideias', [Api\MarketingController::class, 'storeIdeia']);
-        Route::put('/marketing/ideias/{ideia}', [Api\MarketingController::class, 'updateIdeia']);
-        Route::delete('/marketing/ideias/{ideia}', [Api\MarketingController::class, 'destroyIdeia']);
-        Route::get('/marketing/{periodo}', [Api\MarketingController::class, 'show']);
+        Route::middleware('tela:comercial')->group(function () {
+            Route::get('/comercial', [Api\ComercialController::class, 'index']);
+            Route::get('/comercial/{periodo}', [Api\ComercialController::class, 'show']);
+        });
+        Route::middleware('tela:marketing')->group(function () {
+            Route::get('/marketing/periodos', [Api\MarketingController::class, 'periodos']);
+            Route::get('/marketing/youtube-analytics', [Api\YoutubeAnalyticsContaController::class, 'show']);
+            Route::delete('/marketing/youtube-analytics', [Api\YoutubeAnalyticsContaController::class, 'destroy']);
+            Route::get('/marketing/ideias', [Api\MarketingController::class, 'ideias']);
+            Route::post('/marketing/ideias', [Api\MarketingController::class, 'storeIdeia']);
+            Route::put('/marketing/ideias/{ideia}', [Api\MarketingController::class, 'updateIdeia']);
+            Route::delete('/marketing/ideias/{ideia}', [Api\MarketingController::class, 'destroyIdeia']);
+            Route::get('/marketing/{periodo}', [Api\MarketingController::class, 'show']);
+        });
         // O vínculo com o Omie é a origem dos honorários: fica junto do Financeiro.
         Route::middleware('tela:financeiro')->group(function () {
             Route::get('/financeiro', [Api\FinanceiroController::class, 'index']);
@@ -110,31 +116,41 @@ Route::middleware('auth')->group(function () {
         Route::put('/empresas/{empresa}', [Api\EmpresaController::class, 'update']);
         Route::delete('/empresas/{empresa}', [Api\EmpresaController::class, 'destroy']);
 
-        Route::get('/movimentacao/empresas', [Api\DistratoController::class, 'empresas']);
-        Route::get('/movimentacao/{periodo}', [Api\DistratoController::class, 'movimentacao']);
-        Route::post('/distratos', [Api\DistratoController::class, 'store']);
-        Route::put('/distratos/{distrato}', [Api\DistratoController::class, 'update']);
-        Route::delete('/distratos/{distrato}', [Api\DistratoController::class, 'destroy']);
+        Route::middleware('tela:movimentacao')->group(function () {
+            Route::get('/movimentacao/empresas', [Api\DistratoController::class, 'empresas']);
+            Route::get('/movimentacao/{periodo}', [Api\DistratoController::class, 'movimentacao']);
+            Route::post('/distratos', [Api\DistratoController::class, 'store']);
+            Route::put('/distratos/{distrato}', [Api\DistratoController::class, 'update']);
+            Route::delete('/distratos/{distrato}', [Api\DistratoController::class, 'destroy']);
+        });
 
-        Route::get('/reunioes', [Api\ReuniaoController::class, 'index']);
-        Route::post('/reunioes', [Api\ReuniaoController::class, 'store']);
-        Route::put('/reunioes/{reuniao}', [Api\ReuniaoController::class, 'update']);
-        Route::delete('/reunioes/{reuniao}', [Api\ReuniaoController::class, 'destroy']);
+        Route::middleware('tela:reunioes')->group(function () {
+            Route::get('/reunioes', [Api\ReuniaoController::class, 'index']);
+            Route::post('/reunioes', [Api\ReuniaoController::class, 'store']);
+            Route::put('/reunioes/{reuniao}', [Api\ReuniaoController::class, 'update']);
+            Route::delete('/reunioes/{reuniao}', [Api\ReuniaoController::class, 'destroy']);
+        });
 
-        Route::get('/projetos', [Api\ProjetoController::class, 'index']);
-        Route::post('/projetos', [Api\ProjetoController::class, 'store']);
-        Route::put('/projetos/{projeto}', [Api\ProjetoController::class, 'update']);
-        Route::delete('/projetos/{projeto}', [Api\ProjetoController::class, 'destroy']);
+        Route::middleware('tela:projetos')->group(function () {
+            Route::get('/projetos', [Api\ProjetoController::class, 'index']);
+            Route::post('/projetos', [Api\ProjetoController::class, 'store']);
+            Route::put('/projetos/{projeto}', [Api\ProjetoController::class, 'update']);
+            Route::delete('/projetos/{projeto}', [Api\ProjetoController::class, 'destroy']);
+        });
 
-        Route::get('/relatorios', [Api\SolicitacaoRelatorioController::class, 'index']);
-        Route::post('/relatorios', [Api\SolicitacaoRelatorioController::class, 'store']);
-        Route::put('/relatorios/{solicitacao}', [Api\SolicitacaoRelatorioController::class, 'update']);
-        Route::delete('/relatorios/{solicitacao}', [Api\SolicitacaoRelatorioController::class, 'destroy']);
+        Route::middleware('tela:relatorios')->group(function () {
+            Route::get('/relatorios', [Api\SolicitacaoRelatorioController::class, 'index']);
+            Route::post('/relatorios', [Api\SolicitacaoRelatorioController::class, 'store']);
+            Route::put('/relatorios/{solicitacao}', [Api\SolicitacaoRelatorioController::class, 'update']);
+            Route::delete('/relatorios/{solicitacao}', [Api\SolicitacaoRelatorioController::class, 'destroy']);
+        });
 
-        Route::get('/processos', [Api\ProcessoController::class, 'index']);
-        Route::post('/processos', [Api\ProcessoController::class, 'store']);
-        Route::put('/processos/{processo}', [Api\ProcessoController::class, 'update']);
-        Route::delete('/processos/{processo}', [Api\ProcessoController::class, 'destroy']);
+        Route::middleware('tela:processos')->group(function () {
+            Route::get('/processos', [Api\ProcessoController::class, 'index']);
+            Route::post('/processos', [Api\ProcessoController::class, 'store']);
+            Route::put('/processos/{processo}', [Api\ProcessoController::class, 'update']);
+            Route::delete('/processos/{processo}', [Api\ProcessoController::class, 'destroy']);
+        });
 
         Route::get('/treinamentos', [Api\TreinamentoController::class, 'index']);
         Route::post('/treinamentos', [Api\TreinamentoController::class, 'store']);

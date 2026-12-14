@@ -48,6 +48,7 @@
 
     <div class="dashboard">
       <div class="dashboard-coluna">
+        @if (auth()->user()->acessaTela('reunioes'))
         <div class="panel">
           <div class="panel-head">
             <div>
@@ -59,6 +60,7 @@
             <div class="estado-carregando">Carregando agenda…</div>
           </div>
         </div>
+        @endif
 
         <div class="panel">
           <div class="panel-head">

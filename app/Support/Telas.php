@@ -22,15 +22,15 @@ final class Telas
         ['id' => 'pesquisa', 'titulo' => 'Pesquisa', 'icone' => 'search', 'grupo' => 'Geral', 'rota' => '/pesquisa'],
         ['id' => 'sofia-ia', 'titulo' => 'Sofia IA', 'icone' => 'sparkles', 'grupo' => 'Geral', 'rota' => '/sofia-ia'],
         ['id' => 'gestao', 'titulo' => 'Gestão estratégica', 'icone' => 'trending-up', 'grupo' => 'Gestão', 'rota' => '/gestao', 'perfis' => User::PERFIS_GESTAO],
-        ['id' => 'financeiro', 'titulo' => 'Financeiro geral', 'icone' => 'circle-dollar-sign', 'grupo' => 'Gestão', 'rota' => '/financeiro', 'perfis' => User::PERFIS_GESTAO],
-        ['id' => 'comercial', 'titulo' => 'Comercial', 'icone' => 'layout-grid', 'grupo' => 'Gestão', 'rota' => '/comercial'],
-        ['id' => 'marketing', 'titulo' => 'Marketing', 'icone' => 'megaphone', 'grupo' => 'Gestão', 'rota' => '/marketing'],
+        ['id' => 'financeiro', 'titulo' => 'Financeiro geral', 'icone' => 'circle-dollar-sign', 'grupo' => 'Gestão', 'rota' => '/financeiro', 'perfis' => User::PERFIS_GESTAO, 'areas' => ['Financeiro']],
+        ['id' => 'comercial', 'titulo' => 'Comercial', 'icone' => 'layout-grid', 'grupo' => 'Gestão', 'rota' => '/comercial', 'areas' => ['Comercial']],
+        ['id' => 'marketing', 'titulo' => 'Marketing', 'icone' => 'megaphone', 'grupo' => 'Gestão', 'rota' => '/marketing', 'areas' => ['Comercial']],
         ['id' => 'clientes', 'titulo' => 'Empresas & clientes', 'icone' => 'building-2', 'grupo' => 'Clientes e operação', 'rota' => '/clientes'],
-        ['id' => 'movimentacao', 'titulo' => 'Novos clientes & distratos', 'icone' => 'user-plus', 'grupo' => 'Clientes e operação', 'rota' => '/movimentacao'],
-        ['id' => 'reunioes', 'titulo' => 'Reuniões', 'icone' => 'calendar', 'grupo' => 'Clientes e operação', 'rota' => '/reunioes', 'contador' => 'reunioes'],
-        ['id' => 'projetos', 'titulo' => 'Projetos', 'icone' => 'rocket', 'grupo' => 'Clientes e operação', 'rota' => '/projetos'],
-        ['id' => 'processos', 'titulo' => 'Processos', 'icone' => 'settings', 'grupo' => 'Clientes e operação', 'rota' => '/processos'],
-        ['id' => 'relatorios', 'titulo' => 'Solicitações de relatórios', 'icone' => 'clipboard-list', 'grupo' => 'Clientes e operação', 'rota' => '/relatorios'],
+        ['id' => 'movimentacao', 'titulo' => 'Novos clientes & distratos', 'icone' => 'user-plus', 'grupo' => 'Clientes e operação', 'rota' => '/movimentacao', 'areas' => ['Comercial']],
+        ['id' => 'reunioes', 'titulo' => 'Reuniões', 'icone' => 'calendar', 'grupo' => 'Clientes e operação', 'rota' => '/reunioes', 'contador' => 'reunioes', 'areas' => User::AREAS_OPERACAO],
+        ['id' => 'projetos', 'titulo' => 'Projetos', 'icone' => 'rocket', 'grupo' => 'Clientes e operação', 'rota' => '/projetos', 'areas' => User::AREAS_OPERACAO],
+        ['id' => 'processos', 'titulo' => 'Processos', 'icone' => 'settings', 'grupo' => 'Clientes e operação', 'rota' => '/processos', 'areas' => User::AREAS_OPERACAO],
+        ['id' => 'relatorios', 'titulo' => 'Solicitações de relatórios', 'icone' => 'clipboard-list', 'grupo' => 'Clientes e operação', 'rota' => '/relatorios', 'areas' => User::AREAS_OPERACAO],
         ['id' => 'documentos', 'titulo' => 'Documentos', 'icone' => 'folder', 'grupo' => 'Conhecimento', 'rota' => '/documentos'],
         ['id' => 'treinamentos', 'titulo' => 'Treinamentos', 'icone' => 'graduation-cap', 'grupo' => 'Conhecimento', 'rota' => '/treinamentos'],
         ['id' => 'usuarios', 'titulo' => 'Usuários', 'icone' => 'users', 'grupo' => 'Administração', 'rota' => '/usuarios', 'perfis' => User::PERFIS_ADMINISTRACAO],
@@ -69,9 +69,9 @@ final class Telas
     }
 
     /**
-     * Menu de quem está logado. Uma tela com `perfis` só aparece para esses
-     * perfis; a rota e a API dela passam pelo middleware `tela`, que checa o
-     * mesmo mapa.
+     * Menu de quem está logado. Uma tela com `perfis` ou `areas` só aparece
+     * para quem passa nas duas listas; a rota e a API dela passam pelo
+     * middleware `tela`, que checa o mesmo mapa.
      *
      * @return list<array<string, mixed>>
      */
@@ -79,16 +79,30 @@ final class Telas
     {
         return array_values(array_filter(
             self::MENU,
-            fn (array $tela) => self::perfilAcessa((string) $usuario->perfil, $tela['id']),
+            fn (array $tela) => $usuario->acessaTela($tela['id']),
         ));
     }
 
-    /** Tela sem `perfis` é aberta a qualquer pessoa logada. */
-    public static function perfilAcessa(string $perfil, string $id): bool
+    /**
+     * Tela sem `perfis` vale para qualquer perfil, e sem `areas` para qualquer
+     * departamento. O Administrador e a área Gestão passam por cima das `areas`,
+     * mas não dos `perfis`.
+     */
+    public static function acessa(string $perfil, string $area, string $id): bool
     {
-        $perfis = self::porId($id)['perfis'] ?? null;
+        $tela = self::porId($id);
 
-        return $perfis === null || in_array($perfil, $perfis, true);
+        $perfis = $tela['perfis'] ?? null;
+        if ($perfis !== null && ! in_array($perfil, $perfis, true)) {
+            return false;
+        }
+
+        $areas = $tela['areas'] ?? null;
+
+        return $areas === null
+            || in_array($perfil, User::PERFIS_ADMINISTRACAO, true)
+            || $area === User::AREA_GESTAO
+            || in_array($area, $areas, true);
     }
 
     /** @return array<string, mixed>|null */

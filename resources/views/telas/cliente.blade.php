@@ -113,10 +113,12 @@
 
             <div class="empresa-section-title">
               <h2>Reuniões vinculadas</h2>
+              @if (auth()->user()->acessaTela('reunioes'))
               <button class="clear-filters" id="verTodasReunioesEmpresa" type="button">
                 Ver na página de reuniões
                 <i data-lucide="arrow-right"></i>
               </button>
+              @endif
             </div>
             <div id="empresaMeetingsList"></div>
           </div>

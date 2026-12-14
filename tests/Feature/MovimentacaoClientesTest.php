@@ -22,7 +22,7 @@ class MovimentacaoClientesTest extends TestCase
 
         $this->seed(UsuarioSeeder::class);
         $this->travelTo('2026-11-15 12:00:00');
-        $this->usuario = User::query()->where('perfil', 'Colaborador')->firstOrFail();
+        $this->usuario = User::query()->where('area', 'Comercial')->firstOrFail();
     }
 
     public function test_painel_do_mes_separa_entradas_onboarding_e_saidas(): void

@@ -24,8 +24,8 @@ final class IndiceDePesquisa
     {
         return self::documentos()
             ->concat(self::pessoas($usuario))
-            ->concat(self::projetos())
-            ->concat(self::reunioes())
+            ->concat($usuario->acessaTela('projetos') ? self::projetos() : [])
+            ->concat($usuario->acessaTela('reunioes') ? self::reunioes() : [])
             ->concat(self::treinamentos())
             ->values()
             ->all();

@@ -20,7 +20,7 @@ class AcessarTela
         abort_unless(
             $request->user()?->acessaTela($tela) ?? false,
             403,
-            'Seu perfil não tem acesso a '.(Telas::porId($tela)['titulo'] ?? 'esta área').'.',
+            'Seu perfil ou departamento não tem acesso a '.(Telas::porId($tela)['titulo'] ?? 'esta área').'.',
         );
 
         return $next($request);

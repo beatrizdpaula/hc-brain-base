@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Reuniao;
+use App\Models\User;
+use App\Support\SofiaContexto;
 use App\Support\SofiaTools;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -18,6 +20,7 @@ class SofiaCaminhoReuniaoTest extends TestCase
     public function test_caminho_da_reuniao_abre_o_detalhe_na_agenda(): void
     {
         $this->seed();
+        SofiaContexto::definir(User::query()->where('area', 'Atendimento')->firstOrFail(), 'search');
 
         $reuniao = Reuniao::create([
             'empresa_id' => 'empresaX',

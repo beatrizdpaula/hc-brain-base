@@ -35,8 +35,17 @@ final class SofiaTools
 
     public const LIMITE_TREINAMENTO = 6;
 
-    /** Ferramentas da tela de Usuários: só existem para quem abre essa tela. */
-    private const FERRAMENTAS_DE_USUARIOS = ['listar_usuarios', 'criar_usuario', 'gerar_pdf_usuarios'];
+    /** Ferramentas que pertencem a uma tela: só existem para quem abre essa tela. */
+    private const TELA_DA_FERRAMENTA = [
+        'listar_usuarios' => 'usuarios',
+        'criar_usuario' => 'usuarios',
+        'gerar_pdf_usuarios' => 'usuarios',
+        'listar_reunioes' => 'reunioes',
+        'listar_projetos' => 'projetos',
+        'criar_projeto' => 'projetos',
+        'listar_processos' => 'processos',
+        'criar_processo' => 'processos',
+    ];
 
     /**
      * Definições oferecidas ao modelo para quem está perguntando. Ferramenta
@@ -54,8 +63,9 @@ final class SofiaTools
 
     private static function podeUsar(string $ferramenta): bool
     {
-        return ! in_array($ferramenta, self::FERRAMENTAS_DE_USUARIOS, true)
-            || SofiaContexto::acessaTela('usuarios');
+        $tela = self::TELA_DA_FERRAMENTA[$ferramenta] ?? null;
+
+        return $tela === null || SofiaContexto::acessaTela($tela);
     }
 
     /**
@@ -249,7 +259,7 @@ final class SofiaTools
         // O modelo pode chamar uma ferramenta que não foi oferecida a ele.
         if (! self::podeUsar($nome)) {
             return json_encode(
-                ['erro' => 'Só um administrador consulta ou cria usuários do HC Brain.'],
+                ['erro' => 'Quem pergunta não tem acesso a '.Telas::porId(self::TELA_DA_FERRAMENTA[$nome])['titulo'].' no HC Brain.'],
                 JSON_UNESCAPED_UNICODE,
             ) ?: '{"erro":"sem permissão"}';
         }

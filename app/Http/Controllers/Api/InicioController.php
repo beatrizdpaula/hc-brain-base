@@ -11,6 +11,7 @@ use App\Support\GoogleAgenda;
 use App\Support\Telas;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 /**
@@ -23,12 +24,16 @@ class InicioController extends Controller
     /** Quantos itens cada lista do painel mostra. */
     private const LIMITE = 5;
 
-    public function index(): JsonResponse
+    /** Reuniões e projetos só entram para quem abre essas telas. */
+    public function index(Request $request): JsonResponse
     {
+        $veReunioes = $request->user()->acessaTela('reunioes');
+        $veProjetos = $request->user()->acessaTela('projetos');
+
         return response()->json([
             'contadores' => Contadores::doInicio(),
-            'proximasReunioes' => $this->proximasReunioes(),
-            'atividade' => $this->atividadeRecente(),
+            'proximasReunioes' => $veReunioes ? $this->proximasReunioes() : [],
+            'atividade' => $this->atividadeRecente($veReunioes, $veProjetos),
         ]);
     }
 
@@ -66,11 +71,11 @@ class InicioController extends Controller
      *
      * @return list<array<string, string>>
      */
-    private function atividadeRecente(): array
+    private function atividadeRecente(bool $veReunioes, bool $veProjetos): array
     {
         $hoje = now(GoogleAgenda::FUSO)->toDateString();
 
-        $reunioes = Reuniao::query()
+        $reunioes = ! $veReunioes ? collect() : Reuniao::query()
             ->with('empresa')
             ->where(function ($consulta) use ($hoje): void {
                 $consulta->whereDate('data', '<', $hoje)
@@ -83,7 +88,7 @@ class InicioController extends Controller
             ->get()
             ->map(fn (Reuniao $reuniao) => $this->itemDeReuniao($reuniao, proxima: false));
 
-        $projetos = Projeto::query()
+        $projetos = ! $veProjetos ? collect() : Projeto::query()
             ->orderByDesc('updated_at')
             ->limit(self::LIMITE)
             ->get()

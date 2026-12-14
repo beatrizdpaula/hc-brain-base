@@ -33,10 +33,10 @@ final class SofiaContexto
         return (string) Context::get('sofia.perfil', '');
     }
 
-    /** A Sofia só mostra e faz o que o perfil de quem pergunta abriria na tela. */
+    /** A Sofia só mostra e faz o que o perfil e a área de quem pergunta abririam na tela. */
     public static function acessaTela(string $id): bool
     {
-        return Telas::perfilAcessa(self::perfil(), $id);
+        return Telas::acessa(self::perfil(), self::area(), $id);
     }
 
     public static function area(): string

@@ -125,7 +125,7 @@ if (detalhe) {
     });
 
     // Abre o histórico dessa empresa sem herdar busca, status, período etc.
-    porId("verTodasReunioesEmpresa").addEventListener("click", () => {
+    talvez("#verTodasReunioesEmpresa")?.addEventListener("click", () => {
         atualizarSecao("reunioes", {
             busca: "",
             tipo: "Todas",
