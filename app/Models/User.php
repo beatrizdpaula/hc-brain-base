@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Notifications\RedefinirSenha;
+use App\Support\Telas;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -27,8 +28,11 @@ class User extends Authenticatable
 
     public const STATUS = ['Ativo', 'Inativo'];
 
-    /** Perfis que veem a Gestão estratégica: receita e carteira são números da diretoria. */
+    /** Perfis que veem a Gestão estratégica e o Financeiro: receita e honorários são números da diretoria. */
     public const PERFIS_GESTAO = ['Administrador', 'Gestor'];
+
+    /** Perfis que gerenciam os acessos (tela de Usuários e a Sofia criando contas). */
+    public const PERFIS_ADMINISTRACAO = ['Administrador'];
 
     protected function casts(): array
     {
@@ -44,9 +48,10 @@ class User extends Authenticatable
         return $this->perfil === 'Administrador';
     }
 
-    public function acessaGestaoEstrategica(): bool
+    /** Se o perfil abre a tela, conforme os `perfis` do mapa em Telas. */
+    public function acessaTela(string $id): bool
     {
-        return in_array($this->perfil, self::PERFIS_GESTAO, true);
+        return Telas::perfilAcessa((string) $this->perfil, $id);
     }
 
     public function sofiaConversas(): HasMany

@@ -59,6 +59,7 @@
 
         </div>
 
+        @if (auth()->user()->acessaTela('financeiro'))
         <div class="empresa-relacionamento-financeiro">
           <div class="empresa-relacionamento-head">
             <div>
@@ -99,6 +100,7 @@
             <div class="empresa-relacionamento-base" id="empresaRelacionamentoBase"></div>
           </div>
         </div>
+        @endif
 
         <div class="empresa-body">
           <div class="socio-card" id="socioCard"></div>
@@ -140,6 +142,7 @@
           <div class="empresa-historicos-list" id="empresaHistoricosList"></div>
         </div>
 
+        @if (auth()->user()->acessaTela('financeiro'))
         <div class="empresa-financeiro">
           <div class="empresa-financeiro-head">
             <div>
@@ -193,6 +196,7 @@
             </div>
           </div>
         </div>
+        @endif
       </div>
     @endif
   </section>

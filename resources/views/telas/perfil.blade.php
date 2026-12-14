@@ -86,10 +86,12 @@
           tela de Usuários — é lá que também se define uma nova senha para alguém da
           equipe. Se algum dado acima estiver errado, fale com quem administra.
         </p>
-        <a class="secondary" href="{{ route('usuarios') }}">
-          <i data-lucide="users"></i>
-          Abrir Usuários
-        </a>
+        @if ($usuario->acessaTela('usuarios'))
+          <a class="secondary" href="{{ route('usuarios') }}">
+            <i data-lucide="users"></i>
+            Abrir Usuários
+          </a>
+        @endif
       </div>
     </div>
   </section>

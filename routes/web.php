@@ -51,15 +51,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/documentos', [TelaController::class, 'documentos'])->name('documentos');
     Route::get('/sofia-ia', [TelaController::class, 'sofiaIa'])->name('sofia-ia');
     Route::get('/treinamentos', [TelaController::class, 'treinamentos'])->name('treinamentos');
-    Route::get('/gestao', [TelaController::class, 'gestao'])->name('gestao');
+    Route::get('/gestao', [TelaController::class, 'gestao'])->middleware('tela:gestao')->name('gestao');
     Route::get('/clientes', [TelaController::class, 'clientes'])->name('clientes');
     Route::get('/clientes/{empresa}', [TelaController::class, 'cliente'])->name('cliente');
     Route::get('/movimentacao', [TelaController::class, 'movimentacao'])->name('movimentacao');
-    Route::get('/usuarios', [TelaController::class, 'usuarios'])->name('usuarios');
+    Route::get('/usuarios', [TelaController::class, 'usuarios'])->middleware('tela:usuarios')->name('usuarios');
     Route::get('/comercial', [TelaController::class, 'comercial'])->name('comercial');
     Route::get('/marketing', [TelaController::class, 'marketing'])->name('marketing');
     Route::get('/reunioes', [TelaController::class, 'reunioes'])->name('reunioes');
-    Route::get('/financeiro', [TelaController::class, 'financeiro'])->name('financeiro');
+    Route::get('/financeiro', [TelaController::class, 'financeiro'])->middleware('tela:financeiro')->name('financeiro');
     Route::get('/projetos', [TelaController::class, 'projetos'])->name('projetos');
     Route::get('/processos', [TelaController::class, 'processos'])->name('processos');
     Route::get('/relatorios', [TelaController::class, 'relatorios'])->name('relatorios');
@@ -74,8 +74,10 @@ Route::middleware('auth')->group(function () {
     Route::prefix('api')->group(function () {
         Route::get('/contadores', [Api\ContadorController::class, 'index']);
         Route::get('/inicio', [Api\InicioController::class, 'index']);
-        Route::get('/gestao/periodos', [Api\GestaoController::class, 'periodos']);
-        Route::get('/gestao/{periodo}', [Api\GestaoController::class, 'show']);
+        Route::middleware('tela:gestao')->group(function () {
+            Route::get('/gestao/periodos', [Api\GestaoController::class, 'periodos']);
+            Route::get('/gestao/{periodo}', [Api\GestaoController::class, 'show']);
+        });
         Route::get('/comercial', [Api\ComercialController::class, 'index']);
         Route::get('/comercial/{periodo}', [Api\ComercialController::class, 'show']);
         Route::get('/marketing/periodos', [Api\MarketingController::class, 'periodos']);
@@ -86,12 +88,17 @@ Route::middleware('auth')->group(function () {
         Route::put('/marketing/ideias/{ideia}', [Api\MarketingController::class, 'updateIdeia']);
         Route::delete('/marketing/ideias/{ideia}', [Api\MarketingController::class, 'destroyIdeia']);
         Route::get('/marketing/{periodo}', [Api\MarketingController::class, 'show']);
-        Route::get('/financeiro', [Api\FinanceiroController::class, 'index']);
-        Route::get('/financeiro/empresas', [Api\FinanceiroController::class, 'empresas']);
-        Route::get('/omie-apps', [Api\OmieAppController::class, 'index']);
-        Route::post('/omie-apps', [Api\OmieAppController::class, 'store']);
-        Route::put('/omie-apps/{omieApp}', [Api\OmieAppController::class, 'update']);
-        Route::delete('/omie-apps/{omieApp}', [Api\OmieAppController::class, 'destroy']);
+        // O vínculo com o Omie é a origem dos honorários: fica junto do Financeiro.
+        Route::middleware('tela:financeiro')->group(function () {
+            Route::get('/financeiro', [Api\FinanceiroController::class, 'index']);
+            Route::get('/financeiro/empresas', [Api\FinanceiroController::class, 'empresas']);
+            Route::get('/omie-apps', [Api\OmieAppController::class, 'index']);
+            Route::post('/omie-apps', [Api\OmieAppController::class, 'store']);
+            Route::put('/omie-apps/{omieApp}', [Api\OmieAppController::class, 'update']);
+            Route::delete('/omie-apps/{omieApp}', [Api\OmieAppController::class, 'destroy']);
+            Route::patch('/empresas/{empresa}/omie', [Api\EmpresaController::class, 'atualizarOmie']);
+            Route::post('/empresas/{empresa}/omie/sincronizar', [Api\EmpresaController::class, 'sincronizarOmie']);
+        });
         Route::get('/pesquisa', [Api\PesquisaController::class, 'index']);
 
         // As rotas de escrita são escritas uma a uma, e não por apiResource,
@@ -101,8 +108,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/empresas', [Api\EmpresaController::class, 'store']);
         Route::get('/empresas/{empresa}', [Api\EmpresaController::class, 'show']);
         Route::put('/empresas/{empresa}', [Api\EmpresaController::class, 'update']);
-        Route::patch('/empresas/{empresa}/omie', [Api\EmpresaController::class, 'atualizarOmie']);
-        Route::post('/empresas/{empresa}/omie/sincronizar', [Api\EmpresaController::class, 'sincronizarOmie']);
         Route::delete('/empresas/{empresa}', [Api\EmpresaController::class, 'destroy']);
 
         Route::get('/movimentacao/empresas', [Api\DistratoController::class, 'empresas']);
@@ -136,10 +141,12 @@ Route::middleware('auth')->group(function () {
         Route::put('/treinamentos/{treinamento}', [Api\TreinamentoController::class, 'update']);
         Route::delete('/treinamentos/{treinamento}', [Api\TreinamentoController::class, 'destroy']);
 
-        Route::get('/usuarios', [Api\UsuarioController::class, 'index']);
-        Route::post('/usuarios', [Api\UsuarioController::class, 'store']);
-        Route::put('/usuarios/{usuario}', [Api\UsuarioController::class, 'update']);
-        Route::delete('/usuarios/{usuario}', [Api\UsuarioController::class, 'destroy']);
+        Route::middleware('tela:usuarios')->group(function () {
+            Route::get('/usuarios', [Api\UsuarioController::class, 'index']);
+            Route::post('/usuarios', [Api\UsuarioController::class, 'store']);
+            Route::put('/usuarios/{usuario}', [Api\UsuarioController::class, 'update']);
+            Route::delete('/usuarios/{usuario}', [Api\UsuarioController::class, 'destroy']);
+        });
 
         Route::get('/agendas-google', [Api\ContaGoogleController::class, 'index']);
         Route::post('/agendas-google/sincronizar', [Api\ContaGoogleController::class, 'sincronizar']);

@@ -20,10 +20,10 @@ final class IndiceDePesquisa
     /**
      * @return list<array{type: string, area: string, title: string, text: string, meta: string, caminho: string|null, demonstrativo: bool}>
      */
-    public static function todos(): array
+    public static function todos(User $usuario): array
     {
         return self::documentos()
-            ->concat(self::pessoas())
+            ->concat(self::pessoas($usuario))
             ->concat(self::projetos())
             ->concat(self::reunioes())
             ->concat(self::treinamentos())
@@ -70,8 +70,10 @@ final class IndiceDePesquisa
     /**
      * @return Collection<int, array{type: string, area: string, title: string, text: string, meta: string, caminho: string|null, demonstrativo: bool}>
      */
-    private static function pessoas(): Collection
+    private static function pessoas(User $usuario): Collection
     {
+        $caminhoDaEquipe = $usuario->acessaTela('usuarios') ? Telas::caminho('usuarios') : null;
+
         $socios = Socio::query()
             ->with('empresa')
             ->orderBy('nome')
@@ -98,13 +100,13 @@ final class IndiceDePesquisa
         $equipe = User::query()
             ->orderBy('name')
             ->get(['id', 'name', 'email', 'perfil', 'area', 'status'])
-            ->map(fn (User $usuario): array => [
+            ->map(fn (User $colega): array => [
                 'type' => 'Pessoa',
-                'area' => $usuario->area ?: 'Gestão',
-                'title' => $usuario->name,
-                'text' => "{$usuario->perfil} · {$usuario->email} · {$usuario->status}",
+                'area' => $colega->area ?: 'Gestão',
+                'title' => $colega->name,
+                'text' => "{$colega->perfil} · {$colega->email} · {$colega->status}",
                 'meta' => 'Equipe HC Brain',
-                'caminho' => Telas::caminho('usuarios'),
+                'caminho' => $caminhoDaEquipe,
                 'demonstrativo' => false,
             ]);
 

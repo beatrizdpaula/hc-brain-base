@@ -65,7 +65,7 @@ class OmieAppTest extends TestCase
             'ativo' => true,
         ]);
 
-        $this->autenticado('Colaborador')
+        $this->autenticado('Gestor')
             ->getJson('/api/omie-apps')
             ->assertOk()
             ->assertJsonPath('podeGerenciar', false)

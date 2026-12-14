@@ -34,9 +34,12 @@ iniciarPagina("cliente");
 const detalhe = talvez("#empresaDetailView");
 
 if (detalhe) {
+    // O Blade só desenha o vínculo Omie e o financeiro para quem abre o Financeiro.
+    const comFinanceiro = talvez("#empresaOmieVinculo") !== null;
+
     let { empresa, reunioes, treinamentos, historicosConhecimento, financeiro } =
         await carregarEmpresa(dado(detalhe, "empresaId"));
-    const { apps: omieApps } = await carregarOmieApps();
+    const { apps: omieApps } = comFinanceiro ? await carregarOmieApps() : { apps: [] };
 
     detalhe.classList.add("active");
 
@@ -47,14 +50,16 @@ if (detalhe) {
         renderReunioes(reunioes);
         renderTreinamentos(empresa, treinamentos);
         renderHistoricos(historicosConhecimento);
-        renderOmie(empresa, omieApps);
-        renderFinanceiro(empresa, reunioes.length, financeiro);
+        if (comFinanceiro) {
+            renderOmie(empresa, omieApps);
+            renderFinanceiro(empresa, reunioes.length, financeiro);
+        }
         desenharIcones();
     }
 
     desenharTudo();
 
-    porId("empresaOmieSalvar").addEventListener("click", async () => {
+    talvez("#empresaOmieSalvar")?.addEventListener("click", async () => {
         const status = porId("empresaOmieStatus");
         const appBruto = selecao("empresaOmieApp").value.trim();
         const codigoBruto = campo("empresaOmieCodigo").value.trim();
@@ -94,7 +99,7 @@ if (detalhe) {
         }
     });
 
-    porId("empresaOmieSincronizar").addEventListener("click", async () => {
+    talvez("#empresaOmieSincronizar")?.addEventListener("click", async () => {
         const status = porId("empresaOmieStatus");
         const botao = porId("empresaOmieSincronizar") as HTMLButtonElement;
         botao.disabled = true;

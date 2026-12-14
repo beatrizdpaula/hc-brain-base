@@ -30,15 +30,21 @@ class EmpresaController extends Controller
         return EmpresaResource::collection($empresas);
     }
 
-    /** Tudo o que o detalhe do cliente mostra, em uma resposta só. */
-    public function show(Empresa $empresa): JsonResponse
+    /**
+     * Tudo o que o detalhe do cliente mostra, em uma resposta só. Honorários,
+     * saldo e lançamentos só vão para quem abre o Financeiro.
+     */
+    public function show(Request $request, Empresa $empresa): JsonResponse
     {
         $empresa->load([
             'socio', 'fontes', 'ultimaReuniao', 'reunioes.empresa.socio', 'treinamentos',
-            'historicosConhecimento', 'financeiro', 'receitasMensais', 'transacoes', 'omieApp',
+            'historicosConhecimento', 'financeiro', 'omieApp',
         ]);
 
-        $financeiro = $empresa->financeiro;
+        $financeiro = $request->user()->acessaTela('financeiro') ? $empresa->financeiro : null;
+        if ($financeiro !== null) {
+            $empresa->load(['receitasMensais', 'transacoes']);
+        }
 
         return response()->json([
             'empresa' => new EmpresaResource($empresa),
@@ -107,7 +113,7 @@ class EmpresaController extends Controller
     }
 
     /** Sincroniza agora o financeiro dessa empresa a partir do Omie. */
-    public function sincronizarOmie(Empresa $empresa): JsonResponse
+    public function sincronizarOmie(Request $request, Empresa $empresa): JsonResponse
     {
         $empresa->loadMissing('omieApp');
 
@@ -133,6 +139,6 @@ class EmpresaController extends Controller
             ], 502);
         }
 
-        return $this->show($empresa->fresh());
+        return $this->show($request, $empresa->fresh());
     }
 }

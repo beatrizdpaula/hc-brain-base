@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AcessarTela;
 use App\Http\Middleware\RegistrarUltimoAcesso;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Quem navega logado atualiza o "último acesso" da tela de Usuários.
         $middleware->web(append: [
             RegistrarUltimoAcesso::class,
+        ]);
+        // `tela:financeiro` barra a rota para quem o mapa de Telas não deixa abrir.
+        $middleware->alias([
+            'tela' => AcessarTela::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

@@ -480,13 +480,20 @@ class EscritaTest extends TestCase
     public function test_ultimo_administrador_nao_pode_ser_rebaixado_nem_excluido(): void
     {
         $administrador = User::where('perfil', 'Administrador')->where('status', 'Ativo')->firstOrFail();
-        $outro = User::where('perfil', '!=', 'Administrador')->firstOrFail();
+        $administradorInativo = User::create([
+            'name' => 'Admin Inativo',
+            'email' => 'admin.inativo@healthcare.com.br',
+            'password' => 'senha-de-teste',
+            'perfil' => 'Administrador',
+            'area' => 'Gestão',
+            'status' => 'Inativo',
+        ]);
 
-        $this->actingAs($outro)
+        $this->actingAs($administradorInativo)
             ->deleteJson("/api/usuarios/{$administrador->id}")
             ->assertUnprocessable();
 
-        $this->actingAs($outro)
+        $this->actingAs($administrador)
             ->putJson("/api/usuarios/{$administrador->id}", [
                 'nome' => $administrador->name,
                 'email' => $administrador->email,

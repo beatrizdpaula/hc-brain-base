@@ -35,10 +35,33 @@ final class SofiaTools
 
     public const LIMITE_TREINAMENTO = 6;
 
+    /** Ferramentas da tela de Usuários: só existem para quem abre essa tela. */
+    private const FERRAMENTAS_DE_USUARIOS = ['listar_usuarios', 'criar_usuario', 'gerar_pdf_usuarios'];
+
     /**
+     * Definições oferecidas ao modelo para quem está perguntando. Ferramenta
+     * que o perfil não pode usar nem é oferecida.
+     *
      * @return list<array{type: string, function: array<string, mixed>}>
      */
     public static function definicoes(): array
+    {
+        return array_values(array_filter(
+            self::todasAsDefinicoes(),
+            fn (array $definicao) => self::podeUsar($definicao['function']['name']),
+        ));
+    }
+
+    private static function podeUsar(string $ferramenta): bool
+    {
+        return ! in_array($ferramenta, self::FERRAMENTAS_DE_USUARIOS, true)
+            || SofiaContexto::acessaTela('usuarios');
+    }
+
+    /**
+     * @return list<array{type: string, function: array<string, mixed>}>
+     */
+    private static function todasAsDefinicoes(): array
     {
         return [
             self::funcao(
@@ -223,6 +246,14 @@ final class SofiaTools
      */
     public static function executar(string $nome, array $argumentos): string
     {
+        // O modelo pode chamar uma ferramenta que não foi oferecida a ele.
+        if (! self::podeUsar($nome)) {
+            return json_encode(
+                ['erro' => 'Só um administrador consulta ou cria usuários do HC Brain.'],
+                JSON_UNESCAPED_UNICODE,
+            ) ?: '{"erro":"sem permissão"}';
+        }
+
         try {
             $resultado = match ($nome) {
                 'contar' => self::contar(),
@@ -386,10 +417,11 @@ final class SofiaTools
             return ['erro' => 'Empresa não encontrada na base.'];
         }
 
-        $empresa->load(['socio', 'fontes', 'treinamentos', 'ultimaReuniao', 'financeiro']);
+        $veFinanceiro = SofiaContexto::acessaTela('financeiro');
+        $empresa->load(['socio', 'fontes', 'treinamentos', 'ultimaReuniao', ...($veFinanceiro ? ['financeiro'] : [])]);
         $socio = $empresa->socio;
         $ultima = $empresa->ultimaReuniao;
-        $financeiro = $empresa->financeiro;
+        $financeiro = $veFinanceiro ? $empresa->financeiro : null;
 
         return [
             'id' => $empresa->id,
@@ -397,7 +429,7 @@ final class SofiaTools
             'setor' => $empresa->setor,
             'status' => $empresa->status,
             'caminho' => Telas::caminho('cliente', ['id' => $empresa->id]),
-            'caminho_financeiro' => Telas::caminho('financeiro'),
+            'caminho_financeiro' => $veFinanceiro ? Telas::caminho('financeiro') : null,
             'socio' => $socio === null ? null : [
                 'nome' => $socio->nome,
                 'cargo' => $socio->cargo,
@@ -719,7 +751,7 @@ final class SofiaTools
                 'perfil' => $usuario->perfil,
                 'area' => $usuario->area,
                 'email' => $usuario->email,
-                'caminho' => Telas::caminho('usuarios'),
+                'caminho' => SofiaContexto::acessaTela('usuarios') ? Telas::caminho('usuarios') : null,
             ])->all(),
         ];
     }

@@ -8,6 +8,7 @@ use App\Models\Empresa;
 use App\Models\Pasta;
 use App\Models\Reuniao;
 use App\Models\User;
+use App\Support\SofiaContexto;
 use App\Support\SofiaTools;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -708,6 +709,8 @@ class SofiaChatTest extends TestCase
 
     public function test_sofia_nao_tem_ferramenta_de_criar_empresa(): void
     {
+        SofiaContexto::definir(User::where('perfil', 'Administrador')->firstOrFail(), 'search');
+
         $nomes = collect(SofiaTools::definicoes())
             ->pluck('function.name')
             ->all();
