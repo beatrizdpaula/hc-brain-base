@@ -81,7 +81,7 @@ final class SofiaTools
         return [
             self::funcao(
                 'contar',
-                'Devolve os totais atuais da base HC: empresas, reuniões, documentos, usuários, fontes, treinamentos, projetos e processos.',
+                'Devolve os totais atuais da base HC: empresas, reuniões, documentos, usuários, fontes, treinamentos, projetos e processos. "reunioes" é o total de todas as situações; para agendadas, concluídas ou canceladas use "reunioes_por_status".',
                 [],
             ),
             self::funcao(
@@ -334,10 +334,18 @@ final class SofiaTools
         ];
     }
 
-    /** @return array<string, int> */
+    /** @return array<string, int|array<string, int>> */
     private static function contar(): array
     {
-        return Contadores::doInicio();
+        return [
+            ...Contadores::doInicio(),
+            'reunioes_por_status' => Reuniao::query()
+                ->selectRaw('status, count(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->map(fn (mixed $total): int => (int) $total)
+                ->all(),
+        ];
     }
 
     /**
