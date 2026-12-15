@@ -52,6 +52,7 @@ final class Sofia
         ?callable $onToken = null,
         ?string $modelo = null,
     ): array {
+        SofiaContexto::registrarPergunta($pergunta);
         $conversa = self::resolverConversa($usuario, $modo, $conversaId, $pergunta);
         $anterior = $conversa->mensagens()
             ->orderBy('id')
