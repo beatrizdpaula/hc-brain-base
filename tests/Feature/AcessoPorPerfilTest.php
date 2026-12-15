@@ -221,6 +221,7 @@ class AcessoPorPerfilTest extends TestCase
 
         $nomes = array_column(array_column(SofiaTools::definicoes(), 'function'), 'name');
         $this->assertNotContains('criar_usuario', $nomes);
+        $this->assertNotContains('excluir_usuarios', $nomes);
         $this->assertNotContains('listar_usuarios', $nomes);
         $this->assertNotContains('gerar_pdf_usuarios', $nomes);
 
