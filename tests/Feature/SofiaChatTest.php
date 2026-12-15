@@ -585,19 +585,16 @@ class SofiaChatTest extends TestCase
         config()->set('hc.sofia.provedores.openai.chave', 'chave-de-teste');
         Http::preventStrayRequests();
 
-        $codigo = null;
         Http::fake([
-            'https://api.openai.com/v1/chat/completions' => function (Request $request) use ($sai, &$codigo) {
+            'https://api.openai.com/v1/chat/completions' => function (Request $request) use ($sai) {
                 $ultima = collect($request->data()['messages'] ?? [])->last();
 
                 if (($ultima['role'] ?? '') === 'tool') {
-                    $codigo ??= json_decode((string) $ultima['content'], true)['codigo_confirmacao'] ?? null;
-
                     return Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => 'Pronto.']]]]);
                 }
 
                 $argumentos = ($ultima['content'] ?? '') === 'confirmo'
-                    ? ['codigo_confirmacao' => $codigo]
+                    ? ['confirmar' => true]
                     : ['ids' => [$sai->id]];
 
                 return Http::response(['choices' => [['message' => [
@@ -612,7 +609,6 @@ class SofiaChatTest extends TestCase
             ->postJson('/api/sofia/perguntar', ['pergunta' => 'Exclua o usuário Sai da Base'])
             ->assertOk();
 
-        $this->assertNotNull($codigo);
         $this->assertDatabaseHas('users', ['id' => $sai->id]);
 
         $this->autenticado()

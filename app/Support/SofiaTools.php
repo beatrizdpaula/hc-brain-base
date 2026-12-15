@@ -188,10 +188,10 @@ final class SofiaTools
             ),
             self::funcao(
                 'excluir_usuarios',
-                'Exclui usuários do HC Brain em duas etapas. 1) Chame com ids (de listar_usuarios): nada é apagado, volta a lista de quem sairá e um codigo_confirmacao. Mostre essa lista e peça para a pessoa responder "confirmo". 2) Só depois que ela responder "confirmo" numa nova mensagem, chame de novo com o codigo_confirmacao. Nunca faça as duas etapas na mesma resposta.',
+                'Exclui usuários do HC Brain em duas etapas. 1) Chame com ids (de listar_usuarios): nada é apagado, volta a lista de quem sairá, que fica guardada. Mostre essa lista e peça para a pessoa responder "confirmo". 2) Quando a mensagem seguinte da pessoa for "confirmo", chame só com confirmar=true (sem ids) para excluir a lista guardada. Nunca faça as duas etapas na mesma resposta.',
                 [
                     'ids' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Ids dos usuários a excluir (etapa 1).'],
-                    'codigo_confirmacao' => ['type' => 'string', 'description' => 'Código devolvido na etapa 1 (etapa 2).'],
+                    'confirmar' => ['type' => 'boolean', 'description' => 'true para excluir a lista preparada na etapa 1 (etapa 2).'],
                 ],
             ),
             self::funcao(
@@ -1010,16 +1010,15 @@ final class SofiaTools
         }
 
         $chave = 'sofia.excluir_usuarios.'.$quemPergunta;
-        $codigo = self::texto($argumentos, 'codigo_confirmacao');
 
-        if ($codigo === '') {
+        if (! self::booleano($argumentos, 'confirmar')) {
             return self::prepararExclusao($argumentos, $quemPergunta, $chave);
         }
 
-        /** @var array{codigo: string, ids: list<int>, pedido: string}|null $pendente */
+        /** @var array{ids: list<int>, pedido: string}|null $pendente */
         $pendente = Cache::get($chave);
-        if ($pendente === null || ! hash_equals($pendente['codigo'], mb_strtoupper($codigo))) {
-            return ['erro' => 'Código de confirmação inválido ou expirado. Chame excluir_usuarios de novo com os ids para preparar a exclusão.'];
+        if ($pendente === null) {
+            return ['erro' => 'Não há exclusão preparada (ou passou de 10 minutos). Chame excluir_usuarios com os ids para preparar de novo.'];
         }
 
         if ($pendente['pedido'] === SofiaContexto::pedido() || ! self::confirmou(SofiaContexto::pergunta())) {
@@ -1067,9 +1066,7 @@ final class SofiaTools
             return ['erro' => 'Nenhum dos usuários informados pode ser excluído.', 'mantidos' => $mantidos];
         }
 
-        $codigo = mb_strtoupper(Str::random(6));
         Cache::put($chave, [
-            'codigo' => $codigo,
             'ids' => $excluir->map(fn (User $usuario) => $usuario->id)->values()->all(),
             'pedido' => SofiaContexto::pedido(),
         ], now()->addMinutes(10));
@@ -1080,8 +1077,7 @@ final class SofiaTools
             'total' => $excluir->count(),
             'mantidos' => $mantidos,
             'nao_encontrados' => count($ids) - $encontrados->count(),
-            'codigo_confirmacao' => $codigo,
-            'instrucao' => 'Nada foi apagado ainda. Liste nome e e-mail de quem será excluído, avise que não dá para desfazer e peça para a pessoa responder "confirmo". Não chame a etapa 2 nesta resposta. O código vale 10 minutos.',
+            'instrucao' => 'Nada foi apagado ainda. Liste nome e e-mail de quem será excluído, avise que não dá para desfazer e peça para a pessoa responder "confirmo" em até 10 minutos. Não chame confirmar=true nesta resposta.',
         ];
     }
 

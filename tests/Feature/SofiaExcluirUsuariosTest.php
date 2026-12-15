@@ -56,7 +56,7 @@ class SofiaExcluirUsuariosTest extends TestCase
         $this->assertSame($administrador->email, $preparo['mantidos'][0]['email']);
         $this->assertDatabaseHas('users', ['id' => $sai->id]);
 
-        $resultado = $this->mensagem($administrador, 'Confirmo', ['codigo_confirmacao' => $preparo['codigo_confirmacao']]);
+        $resultado = $this->mensagem($administrador, 'Confirmo', ['confirmar' => true]);
 
         $this->assertSame(2, $resultado['total_excluidos']);
         $this->assertDatabaseMissing('users', ['id' => $sai->id]);
@@ -64,8 +64,8 @@ class SofiaExcluirUsuariosTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $fica->id]);
         $this->assertDatabaseHas('users', ['id' => $administrador->id]);
 
-        $repetida = $this->mensagem($administrador, 'confirmo', ['codigo_confirmacao' => $preparo['codigo_confirmacao']]);
-        $this->assertStringContainsString('inválido ou expirado', $repetida['erro']);
+        $repetida = $this->mensagem($administrador, 'confirmo', ['confirmar' => true]);
+        $this->assertStringStartsWith('Não há exclusão preparada', $repetida['erro']);
     }
 
     public function test_nao_exclui_na_mesma_mensagem_que_preparou(): void
@@ -75,8 +75,8 @@ class SofiaExcluirUsuariosTest extends TestCase
 
         SofiaContexto::definir($administrador, 'search');
         SofiaContexto::registrarPergunta('confirmo, exclua o usuário');
-        $preparo = json_decode(SofiaTools::executar('excluir_usuarios', ['ids' => [$sai->id]]), true);
-        $resultado = json_decode(SofiaTools::executar('excluir_usuarios', ['codigo_confirmacao' => $preparo['codigo_confirmacao']]), true);
+        SofiaTools::executar('excluir_usuarios', ['ids' => [$sai->id]]);
+        $resultado = json_decode(SofiaTools::executar('excluir_usuarios', ['confirmar' => true]), true);
 
         $this->assertStringStartsWith('Nada foi excluído', $resultado['erro']);
         $this->assertDatabaseHas('users', ['id' => $sai->id]);
@@ -87,23 +87,23 @@ class SofiaExcluirUsuariosTest extends TestCase
         $administrador = $this->usuario('Administrador');
         $sai = $this->usuario();
 
-        $preparo = $this->mensagem($administrador, 'exclua esse usuário', ['ids' => [$sai->id]]);
-        $resultado = $this->mensagem($administrador, 'espera, deixa eu ver antes', ['codigo_confirmacao' => $preparo['codigo_confirmacao']]);
+        $this->mensagem($administrador, 'exclua esse usuário', ['ids' => [$sai->id]]);
+        $resultado = $this->mensagem($administrador, 'espera, deixa eu ver antes', ['confirmar' => true]);
 
         $this->assertStringStartsWith('Nada foi excluído', $resultado['erro']);
         $this->assertDatabaseHas('users', ['id' => $sai->id]);
     }
 
-    public function test_recusa_codigo_que_nao_foi_gerado_para_quem_pede(): void
+    public function test_nao_confirma_exclusao_preparada_por_outra_pessoa(): void
     {
         $administrador = $this->usuario('Administrador');
         $outroAdministrador = $this->usuario('Administrador');
         $sai = $this->usuario();
 
-        $preparo = $this->mensagem($outroAdministrador, 'exclua esse usuário', ['ids' => [$sai->id]]);
-        $resultado = $this->mensagem($administrador, 'confirmo', ['codigo_confirmacao' => $preparo['codigo_confirmacao']]);
+        $this->mensagem($outroAdministrador, 'exclua esse usuário', ['ids' => [$sai->id]]);
+        $resultado = $this->mensagem($administrador, 'confirmo', ['confirmar' => true]);
 
-        $this->assertStringContainsString('inválido ou expirado', $resultado['erro']);
+        $this->assertStringStartsWith('Não há exclusão preparada', $resultado['erro']);
         $this->assertDatabaseHas('users', ['id' => $sai->id]);
     }
 
