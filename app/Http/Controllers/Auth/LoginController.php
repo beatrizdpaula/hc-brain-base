@@ -37,7 +37,7 @@ class LoginController extends Controller
 
         $lembrar = $request->boolean('remember');
 
-        if (! Auth::attempt($dados, $lembrar)) {
+        if (! Auth::attempt([...$dados, 'status' => 'Ativo'], $lembrar)) {
             throw ValidationException::withMessages([
                 'email' => 'E-mail ou senha incorretos. Verifique os dados e tente novamente.',
             ]);

@@ -23,6 +23,7 @@ import { escapar, plural } from "../comum/formato.ts";
 import { abrirFormulario } from "../comum/formulario.ts";
 import { desenharIcones, icone } from "../comum/icones.ts";
 import { showModal } from "../comum/modal.ts";
+import { usuarioLogado } from "../comum/sessao.ts";
 import { iniciarPagina } from "../comum/shell.ts";
 
 iniciarPagina("treinamentos");
@@ -31,6 +32,7 @@ const grid = porId("trainingContentGrid");
 const busca = campo("trainingSearch");
 const tipo = selecao("trainingTypeFilter");
 const nivel = selecao("trainingLevelFilter");
+const { cuidaDoAcervo } = usuarioLogado();
 
 let { conteudos: treinamentoData, historico } = await carregarTreinamentos();
 
@@ -43,7 +45,9 @@ function acessarMaterial(item: ConteudoTreinamento): void {
 
     showModal(
         item.titulo,
-        "Este conteúdo ainda não tem material vinculado. Use Editar para cadastrar a URL do curso, manual ou fluxograma.",
+        cuidaDoAcervo
+            ? "Este conteúdo ainda não tem material vinculado. Use Editar para cadastrar a URL do curso, manual ou fluxograma."
+            : "Este conteúdo ainda não tem material vinculado.",
     );
 }
 
@@ -192,7 +196,7 @@ function renderConteudos(): void {
               </div>
               <div class="training-card-acoes">
                 <button type="button" class="primary" data-acessar="${escapar(item.id)}">Acessar material</button>
-                <button type="button" class="secondary" data-editar="${escapar(item.id)}">Editar</button>
+                ${cuidaDoAcervo ? `<button type="button" class="secondary" data-editar="${escapar(item.id)}">Editar</button>` : ""}
               </div>
             </article>
           `;
@@ -280,7 +284,9 @@ porId("clearTrainingFilters").addEventListener("click", () => {
     atualizarSecao("treinamentos", { busca: "", tipo: "Todos", nivel: "Todos" });
 });
 
-porId("novoTreinamento").addEventListener("click", () => void abrirFormularioDe());
+const novoTreinamento = porId("novoTreinamento");
+novoTreinamento.hidden = !cuidaDoAcervo;
+novoTreinamento.addEventListener("click", () => void abrirFormularioDe());
 
 observarEstado(["treinamentos"], renderConteudos);
 

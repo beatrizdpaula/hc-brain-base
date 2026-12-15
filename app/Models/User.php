@@ -91,8 +91,8 @@ class User extends Authenticatable
 
     /**
      * Se esta pessoa pode deixar um acesso com este perfil e esta área. O
-     * Administrador mantém o acesso dentro do próprio setor e não cria nem
-     * promove ninguém a Desenvolvedor.
+     * Administrador só cadastra Colaboradores do próprio setor: promover
+     * alguém a Administrador ou Desenvolvedor é com o Desenvolvedor.
      */
     public function podeAtribuirAcesso(string $perfil, string $area): bool
     {
@@ -101,7 +101,7 @@ class User extends Authenticatable
         }
 
         return $this->ehAdministrador()
-            && $perfil !== self::DESENVOLVEDOR
+            && $perfil === self::COLABORADOR
             && $area === $this->area;
     }
 
@@ -116,6 +116,32 @@ class User extends Authenticatable
             self::PERFIS,
             fn (string $perfil) => $this->podeAtribuirAcesso($perfil, (string) $this->area),
         ));
+    }
+
+    /**
+     * Quem organiza o acervo compartilhado: renomeia e exclui pastas, altera
+     * qualquer documento e mantém os Treinamentos. Os demais só alteram os
+     * documentos que eles mesmos enviaram.
+     */
+    public function cuidaDoAcervo(): bool
+    {
+        return in_array($this->perfil, self::PERFIS_ADMINISTRACAO, true);
+    }
+
+    /** Inativo não entra nem continua logado. */
+    public function estaAtivo(): bool
+    {
+        return $this->status === 'Ativo';
+    }
+
+    /**
+     * Senha de quem é semeado ou importado. Sem `HC_SENHA_SEMEADA` em
+     * produção, é uma senha aleatória que ninguém conhece: a pessoa entra
+     * pelo "Esqueci a senha" ou recebe uma senha pela tela de Usuários.
+     */
+    public static function senhaInicial(): string
+    {
+        return (string) config('hc.senha_semeada') ?: Str::password(32);
     }
 
     /** Se o perfil e a área abrem a tela, conforme os `perfis` e as `areas` do mapa em Telas. */

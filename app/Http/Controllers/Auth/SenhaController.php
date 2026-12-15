@@ -26,7 +26,7 @@ class SenhaController extends Controller
     {
         $request->validate(['email' => ['required', 'email']]);
 
-        Password::sendResetLink($request->only('email'));
+        Password::sendResetLink([...$request->only('email'), 'status' => 'Ativo']);
 
         return back()->with('status', 'Se este e-mail tiver acesso ao HC Brain, o link de recuperação chega em instantes.');
     }
@@ -48,7 +48,7 @@ class SenhaController extends Controller
         ]);
 
         $resultado = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
+            [...$request->only('email', 'password', 'password_confirmation', 'token'), 'status' => 'Ativo'],
             function ($usuario, string $senha) {
                 $usuario->forceFill([
                     'password' => $senha,

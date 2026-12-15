@@ -54,6 +54,47 @@ class AutenticacaoTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_acesso_inativo_nao_entra_nem_com_a_senha_certa(): void
+    {
+        $this->seed();
+
+        $this->from('/login')
+            ->post('/login', [
+                'email' => 'ana.souza@healthcare.com.br',
+                'password' => self::SENHA,
+            ])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    /** Desativar alguém corta a sessão que já estava aberta. */
+    public function test_quem_fica_inativo_perde_a_sessao_aberta(): void
+    {
+        $beatriz = $this->beatriz();
+        $this->actingAs($beatriz)->get('/')->assertOk();
+
+        $beatriz->update(['status' => 'Inativo']);
+
+        $this->getJson('/api/inicio')->assertUnauthorized();
+        $this->assertGuest();
+
+        $this->actingAs($beatriz)->get('/')->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
+    public function test_acesso_inativo_nao_recebe_link_de_recuperacao(): void
+    {
+        $this->seed();
+        Notification::fake();
+
+        $this->post('/esqueci-a-senha', ['email' => 'ana.souza@healthcare.com.br'])
+            ->assertSessionHas('status');
+
+        Notification::assertNothingSent();
+    }
+
     public function test_login_registra_o_ultimo_acesso(): void
     {
         $beatriz = $this->beatriz();

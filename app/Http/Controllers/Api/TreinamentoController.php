@@ -9,6 +9,7 @@ use App\Models\Treinamento;
 use App\Models\TreinamentoHistorico;
 use App\Support\Chave;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 class TreinamentoController extends Controller
@@ -40,8 +41,10 @@ class TreinamentoController extends Controller
         return new TreinamentoResource($treinamento);
     }
 
-    public function destroy(Treinamento $treinamento): Response
+    public function destroy(Request $request, Treinamento $treinamento): Response
     {
+        abort_unless($request->user()->cuidaDoAcervo(), 403, 'Só administradores e desenvolvedores excluem treinamentos.');
+
         $treinamento->delete();
 
         return response()->noContent();

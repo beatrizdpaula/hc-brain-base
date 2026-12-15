@@ -14,6 +14,8 @@ export interface SessaoUsuario {
     iniciais: string;
     /** Perfis que esta pessoa pode dar a alguém na tela de Usuários. */
     perfisAtribuiveis: string[];
+    /** Renomeia e exclui pastas, altera qualquer documento e mantém os Treinamentos. */
+    cuidaDoAcervo: boolean;
 }
 
 export interface Contadores {

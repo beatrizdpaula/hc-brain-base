@@ -15,7 +15,8 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
  * da tela de colaboradores da automação HC) como acessos do HC Brain.
  *
  * É seguro repetir: quem já tem o e-mail no Brain só atualiza nome, perfil e
- * área; a senha fica como está. Novos entram com `hc.senha_semeada`.
+ * área; a senha e o status ficam como estão, para que um acesso desativado
+ * não volte a abrir a cada deploy. Novos entram com `User::senhaInicial()`.
  */
 class ImportarColaboradores extends Command
 {
@@ -63,7 +64,6 @@ class ImportarColaboradores extends Command
             return self::FAILURE;
         }
 
-        $senha = (string) config('hc.senha_semeada');
         $novos = 0;
         $atualizados = 0;
         $ignorados = 0;
@@ -99,7 +99,6 @@ class ImportarColaboradores extends Command
                     'name' => $nome,
                     'perfil' => $perfil,
                     'area' => $area,
-                    'status' => 'Ativo',
                 ])->save();
                 $atualizados++;
 
@@ -109,7 +108,7 @@ class ImportarColaboradores extends Command
             User::query()->create([
                 'name' => $nome,
                 'email' => $email,
-                'password' => $senha,
+                'password' => User::senhaInicial(),
                 'perfil' => $perfil,
                 'area' => $area,
                 'status' => 'Ativo',
@@ -119,7 +118,9 @@ class ImportarColaboradores extends Command
 
         $this->components->info("{$novos} novos, {$atualizados} atualizados, {$ignorados} ignorados.");
         if ($novos > 0) {
-            $this->components->warn('Novos acessos entram com a senha de HC_SENHA_SEMEADA (ou 123456). Peça para trocar no primeiro login.');
+            $this->components->warn(config('hc.senha_semeada')
+                ? 'Novos acessos entram com a senha de HC_SENHA_SEMEADA. Peça para trocar no primeiro login.'
+                : 'Novos acessos entram com senha aleatória: a pessoa entra pelo "Esqueci a senha".');
         }
 
         return self::SUCCESS;

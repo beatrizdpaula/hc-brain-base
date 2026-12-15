@@ -106,7 +106,7 @@ class UsuarioController extends Controller
         abort_unless(
             $quem->podeAtribuirAcesso($perfil, $area),
             403,
-            "Como Administrador, você só cadastra Colaboradores ou Administradores do seu setor ({$quem->area})."
+            "Como Administrador, você só cadastra Colaboradores do seu setor ({$quem->area})."
         );
     }
 

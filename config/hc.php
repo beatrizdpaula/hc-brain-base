@@ -11,13 +11,13 @@
 return [
 
     /*
-    | Senha da equipe criada pelo `UsuarioSeeder`. O padrão é o que a própria
-    | tela de login anuncia no rodapé de protótipo demonstrativo: a base
-    | semeada serve para mostrar o sistema, e esconder a senha dela só
-    | atrapalharia. Num ambiente que deixe de ser demonstração, defina a
-    | variável — ou crie o acesso pelo `hc:acesso` e apague a equipe semeada.
+    | Senha de quem o `UsuarioSeeder` e o `hc:importar-colaboradores` criam.
+    | Fora de produção o padrão é `123456`, para a base de demonstração abrir.
+    | Em produção não há padrão: sem a variável, cada acesso novo ganha uma
+    | senha aleatória (veja `User::senhaInicial`), porque uma senha conhecida
+    | por todo mundo que lê o repositório abre a conta de qualquer um.
     */
-    'senha_semeada' => env('HC_SENHA_SEMEADA') ?: '123456',
+    'senha_semeada' => env('HC_SENHA_SEMEADA') ?: (env('APP_ENV') === 'production' ? null : '123456'),
 
     /*
     | A planilha da carteira guarda o CNPJ que o usuário de leitura da

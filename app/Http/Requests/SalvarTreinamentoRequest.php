@@ -8,6 +8,12 @@ use Illuminate\Validation\Rule;
 
 class SalvarTreinamentoRequest extends FormRequest
 {
+    /** A base de treinamentos é de todos; quem cuida do acervo é quem a mantém. */
+    public function authorize(): bool
+    {
+        return (bool) $this->user()?->cuidaDoAcervo();
+    }
+
     public function rules(): array
     {
         return [

@@ -16,6 +16,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentoController extends Controller
 {
+    private const SO_QUEM_ENVIOU = 'Só quem enviou o documento, um administrador ou um desenvolvedor pode alterá-lo.';
+
     public function index(): JsonResponse
     {
         $documentos = Documento::query()
@@ -60,7 +62,7 @@ class DocumentoController extends Controller
             'arquivo' => $caminho,
             'conteudo' => $bytes,
             'tamanho' => $arquivo->getSize(),
-            'mime' => $arquivo->getClientMimeType(),
+            'mime' => Documento::mimeDaExtensao($extensao),
             'enviado_por' => $request->user()->id,
         ]);
 
@@ -76,6 +78,8 @@ class DocumentoController extends Controller
 
     public function update(AtualizarDocumentoRequest $request, Documento $documento): DocumentoResource
     {
+        abort_unless($documento->podeSerAlteradoPor($request->user()), 403, self::SO_QUEM_ENVIOU);
+
         $documento->update([
             'nome' => $request->string('nome')->toString(),
             'pasta_id' => $request->integer('pastaId'),
@@ -84,8 +88,10 @@ class DocumentoController extends Controller
         return new DocumentoResource($documento->load('pasta'));
     }
 
-    public function destroy(Documento $documento): Response
+    public function destroy(Request $request, Documento $documento): Response
     {
+        abort_unless($documento->podeSerAlteradoPor($request->user()), 403, self::SO_QUEM_ENVIOU);
+
         $documento->apagarArquivo();
         $documento->delete();
 
@@ -118,8 +124,8 @@ class DocumentoController extends Controller
         }
 
         $nome = $documento->nomeDoArquivo();
-        $mime = $this->mimeParaResposta($documento);
-        $disposicao = $request->boolean('inline') ? 'inline' : 'attachment';
+        $mime = Documento::mimeDaExtensao($documento->extensao);
+        $disposicao = $request->boolean('inline') && $documento->abreNoNavegador() ? 'inline' : 'attachment';
         $arquivoSeguro = str_replace(['"', '\\', "\r", "\n"], '', $nome);
 
         return response()->stream(
@@ -134,22 +140,5 @@ class DocumentoController extends Controller
                 'X-Content-Type-Options' => 'nosniff',
             ],
         );
-    }
-
-    private function mimeParaResposta(Documento $documento): string
-    {
-        if ($documento->extensao === 'pdf') {
-            return 'application/pdf';
-        }
-
-        if ($documento->extensao === 'txt') {
-            return 'text/plain; charset=UTF-8';
-        }
-
-        if (in_array($documento->extensao, ['png', 'jpg', 'jpeg'], true)) {
-            return $documento->extensao === 'png' ? 'image/png' : 'image/jpeg';
-        }
-
-        return $documento->mime ?: 'application/octet-stream';
     }
 }

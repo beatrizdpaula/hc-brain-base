@@ -7,9 +7,9 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
 /**
- * Equipe inicial com acesso ao HC Brain. Todas entram com a mesma senha, a de
- * `hc.senha_semeada` — a que o rodapé da tela de login anuncia. É uma base de
- * demonstração: quem recebe o sistema para ver precisa conseguir entrar.
+ * Equipe inicial com acesso ao HC Brain. Todas entram com a senha de
+ * `User::senhaInicial()`: a da demonstração fora de produção, e uma aleatória
+ * em produção quando `HC_SENHA_SEMEADA` não está definida.
  */
 class UsuarioSeeder extends Seeder
 {
@@ -30,12 +30,10 @@ class UsuarioSeeder extends Seeder
 
     public function run(): void
     {
-        $senha = config('hc.senha_semeada');
-
         foreach (self::EQUIPE as [$nome, $email, $perfil, $area, $status, $acesso]) {
             User::updateOrCreate(['email' => $email], [
                 'name' => $nome,
-                'password' => $senha,
+                'password' => User::senhaInicial(),
                 'perfil' => $perfil,
                 'area' => $area,
                 'status' => $status,

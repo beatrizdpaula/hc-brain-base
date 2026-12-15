@@ -26,6 +26,7 @@ class DocumentoResource extends JsonResource
             'temArquivo' => $this->arquivo !== null,
             'demonstrativo' => (bool) $this->demonstrativo,
             'enviadoPor' => $this->whenLoaded('enviadoPor', fn () => $this->enviadoPor?->name),
+            'alteravel' => $request->user() !== null && $this->podeSerAlteradoPor($request->user()),
         ];
     }
 

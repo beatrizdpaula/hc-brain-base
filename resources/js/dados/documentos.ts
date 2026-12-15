@@ -32,6 +32,8 @@ export interface Documento {
     detalhe: string;
     temArquivo: boolean;
     demonstrativo?: boolean;
+    /** Quem enviou, um administrador ou um desenvolvedor pode renomear, mover e excluir. */
+    alteravel: boolean;
 }
 
 export interface BaseDocumentos {

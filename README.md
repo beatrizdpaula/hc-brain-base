@@ -27,8 +27,8 @@ php artisan serve
 ```
 
 O banco é SQLite (`database/database.sqlite`) e `migrate --seed` já popula tudo. A primeira
-tela é o login, e a equipe semeada entra com `123456` — a senha que o rodapé da própria tela
-anuncia, porque a base é uma demonstração. Para mudá-la, defina `HC_SENHA_SEMEADA` no `.env`.
+tela é o login, e fora de produção a equipe semeada entra com `123456`, porque a base local é
+uma demonstração. Para mudá-la, defina `HC_SENHA_SEMEADA` no `.env`.
 
 Entre com qualquer e-mail da equipe (`beatriz@healthcare.com.br`, por exemplo) e essa senha.
 Se ela se perder, a tela de recuperação em `/senha` envia o link; em desenvolvimento
@@ -228,17 +228,18 @@ demonstrativo do protótipo.
 Os perfis são Desenvolvedor (governa o sistema inteiro, as integrações e todos os acessos),
 Administrador (administra o próprio setor, que é a sua área) e Colaborador. Na tela de
 Usuários o Administrador só vê o próprio setor e só cadastra, altera ou exclui Colaboradores
-dele — nunca outro Administrador ou um Desenvolvedor.
+dele — nunca outro Administrador ou um Desenvolvedor, e não promove ninguém. Quem fica
+Inativo perde a sessão aberta na hora e não entra nem pede link de recuperação.
 
 Na tela de Usuários, duas coisas não são permitidas, porque nenhuma delas tem volta pela
 interface: excluir o próprio acesso e remover ou rebaixar a última pessoa com perfil de
 Desenvolvedor ativo.
 
-A equipe semeada é de demonstração e entra com uma senha conhecida, anunciada na própria
-tela de login. Num ambiente que deixe de ser demonstração isso precisa cair: defina
-`HC_SENHA_SEMEADA`, ou crie o acesso de verdade com `php artisan hc:acesso` — ele pede a
-senha no terminal de quem está publicando, sem escrevê-la em arquivo nenhum — e apague a
-equipe semeada pela tela de Usuários.
+Em produção (`APP_ENV=production`) não existe senha padrão: sem `HC_SENHA_SEMEADA`, cada
+acesso semeado ou importado por `hc:importar-colaboradores` ganha uma senha aleatória, e a
+pessoa entra pelo "Esqueci a senha". O importador também não reativa quem foi desativado.
+O acesso de verdade se cria com `php artisan hc:acesso`, que pede a senha no terminal de
+quem está publicando, sem escrevê-la em arquivo nenhum.
 
 Onde não há terminal — é o caso do Render — esse acesso vem de `HC_ACESSO_EMAIL` e
 `HC_ACESSO_SENHA`, que o `hc:preparar` lê a cada inicialização. Enquanto as variáveis

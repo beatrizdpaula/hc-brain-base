@@ -477,31 +477,25 @@ class EscritaTest extends TestCase
     }
 
     /** Sem desenvolvedor ativo não há quem governe o sistema. */
-    public function test_ultimo_desenvolvedor_nao_pode_ser_rebaixado_nem_excluido(): void
+    public function test_ultimo_desenvolvedor_nao_pode_ser_rebaixado_nem_desativado(): void
     {
-        $administrador = User::where('perfil', 'Desenvolvedor')->where('status', 'Ativo')->firstOrFail();
-        $administradorInativo = User::create([
-            'name' => 'Admin Inativo',
-            'email' => 'admin.inativo@healthcare.com.br',
-            'password' => 'senha-de-teste',
-            'perfil' => 'Desenvolvedor',
-            'area' => 'Gestão',
-            'status' => 'Inativo',
-        ]);
+        $desenvolvedor = User::where('perfil', 'Desenvolvedor')->where('status', 'Ativo')->sole();
+        $edicao = fn (string $perfil, string $status) => [
+            'nome' => $desenvolvedor->name,
+            'email' => $desenvolvedor->email,
+            'perfil' => $perfil,
+            'area' => $desenvolvedor->area,
+            'status' => $status,
+        ];
 
-        $this->actingAs($administradorInativo)
-            ->deleteJson("/api/usuarios/{$administrador->id}")
+        $this->actingAs($desenvolvedor)
+            ->putJson("/api/usuarios/{$desenvolvedor->id}", $edicao('Colaborador', 'Ativo'))
+            ->assertUnprocessable();
+        $this->putJson("/api/usuarios/{$desenvolvedor->id}", $edicao('Desenvolvedor', 'Inativo'))
             ->assertUnprocessable();
 
-        $this->actingAs($administrador)
-            ->putJson("/api/usuarios/{$administrador->id}", [
-                'nome' => $administrador->name,
-                'email' => $administrador->email,
-                'perfil' => 'Colaborador',
-                'area' => $administrador->area,
-                'status' => 'Ativo',
-            ])
-            ->assertUnprocessable();
+        $this->assertSame('Desenvolvedor', $desenvolvedor->fresh()->perfil);
+        $this->assertSame('Ativo', $desenvolvedor->fresh()->status);
     }
 
     /** Senha em branco na edição quer dizer "não mexer", não "apagar". */

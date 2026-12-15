@@ -58,16 +58,19 @@ class UsuariosPorSetorTest extends TestCase
         $this->assertFalse($usuarios[$administrador->email]);
     }
 
-    public function test_administrador_promove_colaborador_do_proprio_setor(): void
+    public function test_administrador_edita_colaborador_do_proprio_setor_mas_nao_o_promove(): void
     {
         $administrador = $this->usuario('Administrador', 'Comercial');
         $colaborador = $this->usuario('Colaborador', 'Comercial');
 
         $this->actingAs($administrador)
             ->putJson("/api/usuarios/{$colaborador->id}", $this->edicao($colaborador, 'Administrador'))
-            ->assertOk();
+            ->assertForbidden();
+        $this->assertSame('Colaborador', $colaborador->fresh()->perfil);
 
-        $this->assertSame('Administrador', $colaborador->fresh()->perfil);
+        $this->putJson("/api/usuarios/{$colaborador->id}", [...$this->edicao($colaborador, 'Colaborador'), 'nome' => 'Nome Novo'])
+            ->assertOk();
+        $this->assertSame('Nome Novo', $colaborador->fresh()->name);
     }
 
     public function test_administrador_nao_rebaixa_nem_exclui_outro_administrador(): void

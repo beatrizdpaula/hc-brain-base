@@ -53,7 +53,7 @@ class ImportarColaboradoresTest extends TestCase
         $this->assertSame('Atendimento', $colaborador->area);
     }
 
-    public function test_rodar_de_novo_atualiza_cadastro_sem_trocar_a_senha(): void
+    public function test_rodar_de_novo_atualiza_cadastro_sem_trocar_a_senha_nem_reativar(): void
     {
         User::create([
             'name' => 'Nome antigo',
@@ -76,8 +76,23 @@ class ImportarColaboradoresTest extends TestCase
         $this->assertSame('Atendimento 0', $usuario->name);
         $this->assertSame('Colaborador', $usuario->perfil);
         $this->assertSame('Atendimento', $usuario->area);
-        $this->assertSame('Ativo', $usuario->status);
+        $this->assertSame('Inativo', $usuario->status);
         $this->assertTrue(password_verify('senha-que-fica', $usuario->password));
+    }
+
+    public function test_sem_senha_semeada_o_acesso_novo_ganha_senha_aleatoria(): void
+    {
+        config(['hc.senha_semeada' => null]);
+
+        $this->gravarPlanilha([
+            ['Nome', 'Email', 'Função', 'Departamento'],
+            ['Atendimento 0', 'atendimento0@healthcarecontabilidade.com.br', 'Funcionário', 'Atendimento'],
+        ]);
+
+        $this->artisan('hc:importar-colaboradores', ['--arquivo' => $this->arquivo])
+            ->assertSuccessful();
+
+        $this->assertFalse(password_verify('123456', User::sole()->password));
     }
 
     public function test_falha_quando_o_arquivo_nao_existe(): void

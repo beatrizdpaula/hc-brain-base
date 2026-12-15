@@ -175,16 +175,15 @@ final class SofiaTools
             ),
             self::funcao(
                 'criar_usuario',
-                'Cadastra uma pessoa no HC Brain (acesso ao sistema). Use quando pedirem para criar/cadastrar um usuário.',
+                'Cadastra uma pessoa no HC Brain (acesso ao sistema) em duas etapas. 1) Chame com nome, e-mail e os demais dados: nada é cadastrado, volta o resumo, que fica guardado. Mostre o resumo e peça para a pessoa responder "confirmo". 2) Quando a mensagem seguinte da pessoa for "confirmo", chame só com confirmar=true para cadastrar. Nunca faça as duas etapas na mesma resposta. A senha é sempre gerada pelo sistema.',
                 [
-                    'nome' => ['type' => 'string', 'description' => 'Nome completo.'],
-                    'email' => ['type' => 'string', 'description' => 'E-mail de acesso.'],
+                    'nome' => ['type' => 'string', 'description' => 'Nome completo (etapa 1).'],
+                    'email' => ['type' => 'string', 'description' => 'E-mail de acesso (etapa 1).'],
                     'perfil' => ['type' => 'string', 'enum' => User::PERFIS, 'description' => 'Padrão: Colaborador.'],
                     'area' => ['type' => 'string', 'enum' => User::AREAS, 'description' => 'Área. Se omitida, usa a de quem pergunta ou Gestão.'],
                     'status' => ['type' => 'string', 'enum' => User::STATUS, 'description' => 'Padrão: Ativo.'],
-                    'senha' => ['type' => 'string', 'description' => 'Senha inicial (mín. 8). Se omitida, a ferramenta gera uma temporária.'],
+                    'confirmar' => ['type' => 'boolean', 'description' => 'true para cadastrar o que foi preparado na etapa 1 (etapa 2).'],
                 ],
-                ['nome', 'email'],
             ),
             self::funcao(
                 'excluir_usuarios',
@@ -937,10 +936,86 @@ final class SofiaTools
      */
     private static function criarUsuario(array $argumentos): array
     {
+        $quemPergunta = SofiaContexto::usuarioId();
+        if ($quemPergunta === null) {
+            return ['erro' => 'Não sei quem está pedindo o cadastro.'];
+        }
+
+        $chave = 'sofia.criar_usuario.'.$quemPergunta;
+
+        if (! self::booleano($argumentos, 'confirmar')) {
+            $dados = self::dadosDoNovoUsuario($argumentos);
+            if (isset($dados['erro'])) {
+                return $dados;
+            }
+
+            Cache::put($chave, ['dados' => $dados, 'pedido' => SofiaContexto::pedido()], now()->addMinutes(10));
+
+            return [
+                'criado' => false,
+                'vai_ser_criado' => $dados,
+                'instrucao' => 'Nada foi cadastrado ainda. Mostre nome, e-mail, perfil, área e status e peça para a pessoa responder "confirmo" em até 10 minutos. Não chame confirmar=true nesta resposta.',
+            ];
+        }
+
+        /** @var array{dados: array<string, string>, pedido: string}|null $pendente */
+        $pendente = Cache::get($chave);
+        if ($pendente === null) {
+            return ['erro' => 'Não há cadastro preparado (ou passou de 10 minutos). Chame criar_usuario com os dados para preparar de novo.'];
+        }
+
+        if ($pendente['pedido'] === SofiaContexto::pedido() || ! self::confirmou(SofiaContexto::pergunta())) {
+            return ['erro' => 'Nada foi cadastrado. A pessoa precisa responder "confirmo" numa nova mensagem antes do cadastro.'];
+        }
+
+        Cache::forget($chave);
+
+        // O e-mail pode ter sido usado entre as duas mensagens.
+        $dados = self::dadosDoNovoUsuario($pendente['dados']);
+        if (isset($dados['erro'])) {
+            return $dados;
+        }
+
+        $senha = Str::password(12);
+        $usuario = User::create([
+            'name' => $dados['nome'],
+            'email' => $dados['email'],
+            'password' => $senha,
+            'perfil' => $dados['perfil'],
+            'area' => $dados['area'],
+            'status' => $dados['status'],
+        ]);
+
+        return [
+            'criado' => true,
+            'id' => $usuario->id,
+            'nome' => $usuario->name,
+            'email' => $usuario->email,
+            'perfil' => $usuario->perfil,
+            'area' => $usuario->area,
+            'status' => $usuario->status,
+            'senha_temporaria' => $senha,
+            'aviso' => 'Mostre a senha_temporaria uma vez para quem pediu o cadastro e oriente a trocá-la no primeiro acesso.',
+            'caminho' => Telas::caminho('usuarios'),
+        ];
+    }
+
+    /**
+     * Valida o cadastro pedido à Sofia com as mesmas travas da tela de Usuários.
+     *
+     * @param  array<string, mixed>  $argumentos
+     * @return array{nome: string, email: string, perfil: string, area: string, status: string}|array{erro: string}
+     */
+    private static function dadosDoNovoUsuario(array $argumentos): array
+    {
         $nome = self::texto($argumentos, 'nome');
         $email = self::texto($argumentos, 'email');
         if ($nome === '' || $email === '') {
             return ['erro' => 'Informe nome e e-mail do usuário.'];
+        }
+
+        if (mb_strlen($nome) > 255 || mb_strlen($email) > 255) {
+            return ['erro' => 'Nome e e-mail têm no máximo 255 caracteres.'];
         }
 
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
@@ -964,7 +1039,7 @@ final class SofiaTools
         $quem = self::quemPergunta();
         if (! $quem->podeAtribuirAcesso($perfil, $area)) {
             return [
-                'erro' => "Como Administrador, você só cadastra Colaboradores ou Administradores do seu setor ({$quem->area}).",
+                'erro' => "Como Administrador, você só cadastra Colaboradores do seu setor ({$quem->area}).",
                 'perfis' => $quem->perfisAtribuiveis(),
             ];
         }
@@ -974,36 +1049,7 @@ final class SofiaTools
             return ['erro' => 'Status inválido.', 'status' => User::STATUS];
         }
 
-        $senhaInformada = self::texto($argumentos, 'senha');
-        $gerouSenha = $senhaInformada === '';
-        $senha = $gerouSenha ? Str::password(12) : $senhaInformada;
-        if (mb_strlen($senha) < 8) {
-            return ['erro' => 'A senha precisa de ao menos 8 caracteres.'];
-        }
-
-        $usuario = User::create([
-            'name' => $nome,
-            'email' => $email,
-            'password' => $senha,
-            'perfil' => $perfil,
-            'area' => $area,
-            'status' => $status,
-        ]);
-
-        return [
-            'criado' => true,
-            'id' => $usuario->id,
-            'nome' => $usuario->name,
-            'email' => $usuario->email,
-            'perfil' => $usuario->perfil,
-            'area' => $usuario->area,
-            'status' => $usuario->status,
-            'senha_temporaria' => $gerouSenha ? $senha : null,
-            'aviso' => $gerouSenha
-                ? 'Mostre a senha_temporaria uma vez para quem pediu o cadastro — ela não fica salva em texto puro.'
-                : 'A senha informada foi aplicada; não a repita na resposta.',
-            'caminho' => Telas::caminho('usuarios'),
-        ];
+        return ['nome' => $nome, 'email' => $email, 'perfil' => $perfil, 'area' => $area, 'status' => $status];
     }
 
     /**
@@ -1136,9 +1182,10 @@ final class SofiaTools
         return new User(['perfil' => SofiaContexto::perfil(), 'area' => SofiaContexto::area()]);
     }
 
+    /** Só "confirmo" sozinho vale: "não confirmo" ou "preciso confirmar a reunião" não liberam nada. */
     private static function confirmou(string $mensagem): bool
     {
-        return preg_match('/\bconfirm/u', mb_strtolower($mensagem)) === 1;
+        return preg_match('/^confirmo[\s.!]*$/u', mb_strtolower(trim($mensagem))) === 1;
     }
 
     /** @return array{id: int, nome: string, email: string, perfil: string} */

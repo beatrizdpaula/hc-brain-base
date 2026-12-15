@@ -33,6 +33,7 @@ import { escapar, plural } from "../comum/formato.ts";
 import { abrirFormulario, confirmarAcao } from "../comum/formulario.ts";
 import { desenharIcones, icone } from "../comum/icones.ts";
 import { showModal } from "../comum/modal.ts";
+import { usuarioLogado } from "../comum/sessao.ts";
 import { iniciarPagina } from "../comum/shell.ts";
 
 iniciarPagina("documentos");
@@ -44,6 +45,7 @@ const tipo = selecao("documentType");
 const contador = porId("counter");
 const alternadorDeVisao = porId("documentViewToggle");
 const acoesDaPasta = porId("acoesDaPasta");
+const { cuidaDoAcervo } = usuarioLogado();
 
 let { pastas, documentos } = await carregarDocumentos();
 
@@ -128,7 +130,7 @@ function renderGrid(): void {
             ? "Alterados por último"
             : (aberta?.nome ?? "Todas as pastas");
 
-    acoesDaPasta.hidden = ordem === "recentes" || aberta === null;
+    acoesDaPasta.hidden = !cuidaDoAcervo || ordem === "recentes" || aberta === null;
 
     grid.classList.toggle("list-view", estado.visualizacao === "list");
     todos("[data-document-view]", alternadorDeVisao).forEach((botao) => {
@@ -162,9 +164,13 @@ function renderGrid(): void {
                   </button>
                 </div>
               </div>
-              <button type="button" class="icon-button document-more" data-opcoes="${item.id}" aria-label="Opções de ${escapar(item.exibicao)}">
+              ${
+                  item.alteravel
+                      ? `<button type="button" class="icon-button document-more" data-opcoes="${item.id}" aria-label="Opções de ${escapar(item.exibicao)}">
                 ${icone("ellipsis-vertical")}
-              </button>
+              </button>`
+                      : ""
+              }
             </article>
           `;
               })

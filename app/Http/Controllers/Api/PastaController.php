@@ -6,10 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SalvarPastaRequest;
 use App\Models\Pasta;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
+/**
+ * Qualquer pessoa cria uma pasta; renomear ou excluir mexe nos documentos
+ * de todo mundo, então fica com quem cuida do acervo.
+ */
 class PastaController extends Controller
 {
+    private const SO_QUEM_CUIDA_DO_ACERVO = 'Só administradores e desenvolvedores renomeiam ou excluem pastas.';
+
     public function store(SalvarPastaRequest $request): JsonResponse
     {
         $pasta = Pasta::create([
@@ -26,6 +33,8 @@ class PastaController extends Controller
 
     public function update(SalvarPastaRequest $request, Pasta $pasta): JsonResponse
     {
+        abort_unless($request->user()->cuidaDoAcervo(), 403, self::SO_QUEM_CUIDA_DO_ACERVO);
+
         $pasta->update(['nome' => $request->string('nome')->toString()]);
 
         return response()->json([
@@ -40,8 +49,10 @@ class PastaController extends Controller
      * cascata, mas os arquivos no disco só somem se alguém os apagar — então
      * é aqui, antes do delete, que isso acontece.
      */
-    public function destroy(Pasta $pasta): Response
+    public function destroy(Request $request, Pasta $pasta): Response
     {
+        abort_unless($request->user()->cuidaDoAcervo(), 403, self::SO_QUEM_CUIDA_DO_ACERVO);
+
         $pasta->documentos->each->apagarArquivo();
         $pasta->delete();
 

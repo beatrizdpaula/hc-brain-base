@@ -51,6 +51,44 @@ class Documento extends Model
         'png' => 'imagem', 'jpg' => 'imagem', 'jpeg' => 'imagem',
     ];
 
+    /**
+     * O tipo com que cada arquivo é servido sai da extensão, nunca do que o
+     * navegador declarou no envio: um `text/html` declarado faria o arquivo
+     * rodar script na origem do HC Brain.
+     */
+    private const MIME_POR_EXTENSAO = [
+        'pdf' => 'application/pdf',
+        'txt' => 'text/plain; charset=UTF-8',
+        'png' => 'image/png',
+        'jpg' => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'csv' => 'text/csv; charset=UTF-8',
+        'doc' => 'application/msword',
+        'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'xls' => 'application/vnd.ms-excel',
+        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'ppt' => 'application/vnd.ms-powerpoint',
+        'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    ];
+
+    /** Extensões que a prévia abre no navegador; o resto sempre baixa. */
+    private const ABREM_NO_NAVEGADOR = ['pdf', 'txt', 'png', 'jpg', 'jpeg'];
+
+    public static function mimeDaExtensao(string $extensao): string
+    {
+        return self::MIME_POR_EXTENSAO[$extensao] ?? 'application/octet-stream';
+    }
+
+    public function podeSerAlteradoPor(User $usuario): bool
+    {
+        return $usuario->cuidaDoAcervo() || $this->enviado_por === $usuario->id;
+    }
+
+    public function abreNoNavegador(): bool
+    {
+        return in_array($this->extensao, self::ABREM_NO_NAVEGADOR, true);
+    }
+
     protected function casts(): array
     {
         return [

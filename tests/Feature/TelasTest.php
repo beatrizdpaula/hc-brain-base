@@ -96,16 +96,15 @@ class TelasTest extends TestCase
     {
         $this->seed();
 
-        $usuario = User::where('email', 'ana.souza@healthcare.com.br')->firstOrFail();
+        $usuario = User::where('email', 'mariana.costa@healthcare.com.br')->firstOrFail();
 
         $this->actingAs($usuario)
             ->get('/perfil')
             ->assertOk()
-            ->assertSee('Ana Souza')
-            ->assertSee('ana.souza@healthcare.com.br')
+            ->assertSee('Mariana Costa')
+            ->assertSee('mariana.costa@healthcare.com.br')
             ->assertSee('Colaborador')
-            ->assertSee('Projetos')
-            ->assertSee('Inativo')
+            ->assertSee('Atendimento')
             ->assertDontSee('beatriz@healthcare.com.br');
     }
 

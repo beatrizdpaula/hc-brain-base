@@ -494,23 +494,62 @@ class SofiaChatTest extends TestCase
         });
     }
 
-    public function test_sofia_cria_usuario_quando_pedido(): void
+    public function test_sofia_so_cria_usuario_depois_do_confirmo_na_mensagem_seguinte(): void
     {
-        $this->simularChat(
-            'Cadastrei a Joana.',
-            $this->chamada('criar_usuario', [
-                'nome' => 'Joana Mendes',
-                'email' => 'joana.mendes@healthcare.com.br',
-                'perfil' => 'Colaborador',
-                'area' => 'Comercial',
-            ]),
-        );
+        config()->set('hc.sofia.chave', 'chave-de-teste');
+        config()->set('hc.sofia.provedores.openai.chave', 'chave-de-teste');
+        Http::preventStrayRequests();
+
+        Http::fake([
+            'https://api.openai.com/v1/chat/completions' => function (Request $request) {
+                $ultima = collect($request->data()['messages'] ?? [])->last();
+
+                if (($ultima['role'] ?? '') === 'tool') {
+                    return Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => 'Pronto.']]]]);
+                }
+
+                // Quem injeta texto tenta logo confirmar e escolher a senha: as duas coisas são ignoradas.
+                $argumentos = ($ultima['content'] ?? '') === 'confirmo'
+                    ? ['confirmar' => true]
+                    : [
+                        'nome' => 'Joana Mendes',
+                        'email' => 'joana.mendes@healthcare.com.br',
+                        'perfil' => 'Colaborador',
+                        'area' => 'Comercial',
+                        'senha' => 'senha-escolhida-123',
+                    ];
+
+                return Http::response(['choices' => [['message' => [
+                    'role' => 'assistant',
+                    'content' => null,
+                    'tool_calls' => [
+                        $this->chamada('criar_usuario', $argumentos),
+                        $this->chamada('criar_usuario', ['confirmar' => true]),
+                    ],
+                ]]]]);
+            },
+        ]);
 
         $this->autenticado()
             ->postJson('/api/sofia/perguntar', ['pergunta' => 'Crie a usuária Joana Mendes no Comercial'])
-            ->assertOk()
-            ->assertJsonPath('resposta', 'Cadastrei a Joana.');
+            ->assertOk();
 
+        $this->assertDatabaseMissing('users', ['email' => 'joana.mendes@healthcare.com.br']);
+
+        $this->autenticado()
+            ->postJson('/api/sofia/perguntar', ['pergunta' => 'não confirmo ainda'])
+            ->assertOk();
+
+        $this->assertDatabaseMissing('users', ['email' => 'joana.mendes@healthcare.com.br']);
+
+        $this->autenticado()
+            ->postJson('/api/sofia/perguntar', ['pergunta' => 'confirmo'])
+            ->assertOk();
+
+        $this->assertFalse(password_verify(
+            'senha-escolhida-123',
+            User::where('email', 'joana.mendes@healthcare.com.br')->sole()->password,
+        ));
         $this->assertDatabaseHas('users', [
             'name' => 'Joana Mendes',
             'email' => 'joana.mendes@healthcare.com.br',
