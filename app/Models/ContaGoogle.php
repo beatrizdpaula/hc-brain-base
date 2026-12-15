@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Uma conta Google conectada por um administrador. Os eventos com Meet da
+ * Uma conta Google conectada por um desenvolvedor. Os eventos com Meet da
  * agenda principal dela viram reuniões, com o nome da conta como responsável.
  */
 #[Fillable(['email', 'nome', 'refresh_token', 'sincronizada_em', 'erro'])]

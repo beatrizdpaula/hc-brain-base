@@ -42,19 +42,19 @@ class GestaoEstrategicaTest extends TestCase
         $this->getJson('/api/gestao/2026-11')->assertForbidden();
 
         $this->assertNotContains('gestao', array_column(Telas::menuPara($colaborador), 'id'));
-        $this->assertContains('gestao', array_column(Telas::menuPara($this->usuario('Gestor')), 'id'));
+        $this->assertContains('gestao', array_column(Telas::menuPara($this->usuario('Administrador')), 'id'));
     }
 
-    public function test_gestor_abre_a_tela(): void
+    public function test_administrador_abre_a_tela(): void
     {
         $this->withoutVite();
 
-        $this->actingAs($this->usuario('Gestor'))->get('/gestao')->assertOk();
+        $this->actingAs($this->usuario('Administrador'))->get('/gestao')->assertOk();
     }
 
     public function test_periodo_invalido_ou_futuro_cai_no_mes_atual(): void
     {
-        $this->actingAs($this->usuario('Administrador'));
+        $this->actingAs($this->usuario('Desenvolvedor'));
 
         $this->getJson('/api/gestao/atual')->assertOk()->assertJsonPath('periodo', '2026-11');
         $this->getJson('/api/gestao/2027-01')->assertOk()->assertJsonPath('periodo', '2026-11');
@@ -103,7 +103,7 @@ class GestaoEstrategicaTest extends TestCase
         $this->projeto('p2', 'Em andamento');
         $this->projeto('p3', 'Concluído');
 
-        $resposta = $this->actingAs($this->usuario('Administrador'))
+        $resposta = $this->actingAs($this->usuario('Desenvolvedor'))
             ->getJson('/api/gestao/2026-11')
             ->assertOk()
             ->assertJsonPath('rotulo', 'Novembro 2026')
@@ -136,7 +136,7 @@ class GestaoEstrategicaTest extends TestCase
 
     public function test_mes_sem_leads_nao_tem_conversao(): void
     {
-        $this->actingAs($this->usuario('Administrador'))
+        $this->actingAs($this->usuario('Desenvolvedor'))
             ->getJson('/api/gestao/2026-11')
             ->assertOk()
             ->assertJsonPath('comercial.conversao', null)

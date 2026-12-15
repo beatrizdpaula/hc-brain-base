@@ -19,7 +19,7 @@ class OmieAppTest extends TestCase
         $this->seed();
     }
 
-    private function autenticado(?string $perfil = 'Administrador'): static
+    private function autenticado(?string $perfil = 'Desenvolvedor'): static
     {
         $usuario = User::query()->firstOrFail();
         $usuario->update(['perfil' => $perfil]);
@@ -65,7 +65,7 @@ class OmieAppTest extends TestCase
             'ativo' => true,
         ]);
 
-        $this->autenticado('Gestor')
+        $this->autenticado('Administrador')
             ->getJson('/api/omie-apps')
             ->assertOk()
             ->assertJsonPath('podeGerenciar', false)

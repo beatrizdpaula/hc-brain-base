@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 /**
  * Cria (ou atualiza) um acesso ao HC Brain pelo terminal.
  *
- * É por aqui que nasce o primeiro administrador em produção: lá o seeder dá
+ * É por aqui que nasce o primeiro desenvolvedor em produção: lá o seeder dá
  * senhas aleatórias de propósito, então sem este comando ninguém entraria no
  * sistema recém-publicado. A senha é digitada escondida e nunca fica no
  * repositório, no histórico do shell ou em um seeder.
@@ -21,7 +21,7 @@ class CriarAcesso extends Command
     protected $signature = 'hc:acesso
         {--nome= : Nome que aparece na tela de Usuários}
         {--email= : E-mail usado para entrar}
-        {--perfil= : Administrador, Gestor ou Colaborador}
+        {--perfil= : Desenvolvedor, Administrador ou Colaborador}
         {--area= : Área da pessoa}
         {--senha= : Senha, para quando digitar escondido não é possível}
         {--senha-aleatoria : Gera a senha em vez de pedir, e a mostra uma vez}';
@@ -38,7 +38,7 @@ class CriarAcesso extends Command
         }
 
         $nome = $this->option('nome') ?: $this->ask('Nome', $existente?->name);
-        $perfil = $this->option('perfil') ?: $this->choice('Perfil', User::PERFIS, $existente?->perfil ?? 'Administrador');
+        $perfil = $this->option('perfil') ?: $this->choice('Perfil', User::PERFIS, $existente?->perfil ?? User::DESENVOLVEDOR);
         $area = $this->option('area') ?: $this->choice('Área', User::AREAS, $existente?->area ?? 'Gestão');
 
         $senha = $this->senha();

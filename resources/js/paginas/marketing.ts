@@ -23,7 +23,7 @@ import { iniciarPagina } from "../comum/shell.ts";
 
 iniciarPagina("marketing");
 
-const ehAdmin = usuarioLogado().perfil === "Administrador";
+const ehAdmin = usuarioLogado().perfil === "Desenvolvedor";
 const connectBtn = porId("marketingYoutubeConnect") as HTMLAnchorElement;
 const disconnectBtn = porId("marketingYoutubeDisconnect") as HTMLButtonElement;
 const youtubeStatusEl = porId("marketingYoutubeStatus");

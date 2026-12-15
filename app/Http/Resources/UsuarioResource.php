@@ -21,6 +21,8 @@ class UsuarioResource extends JsonResource
             'status' => $this->status,
             'ultimoAcesso' => self::quando($this->ultimo_acesso),
             'iniciais' => $this->iniciais,
+            // A tela de Usuários só oferece editar quem esta pessoa pode alterar.
+            'gerenciavel' => (bool) $request->user()?->gerenciaUsuario($this->resource),
         ];
     }
 

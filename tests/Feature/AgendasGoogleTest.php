@@ -31,7 +31,7 @@ class AgendasGoogleTest extends TestCase
         ]);
     }
 
-    public function test_so_administrador_conecta_e_desconecta_agenda(): void
+    public function test_so_desenvolvedor_conecta_e_desconecta_agenda(): void
     {
         $conta = ContaGoogle::create(['email' => 'ana@gmail.com', 'nome' => 'Ana', 'refresh_token' => 'refresh']);
         $colaborador = $this->usuario('Colaborador');
@@ -44,7 +44,7 @@ class AgendasGoogleTest extends TestCase
 
     public function test_conectar_passa_pelo_google_e_grava_a_conta_com_o_token_cifrado(): void
     {
-        $administrador = $this->usuario('Administrador');
+        $administrador = $this->usuario('Desenvolvedor');
         Http::preventStrayRequests();
         Http::fake([
             'oauth2.googleapis.com/token' => Http::response(['access_token' => 'acesso', 'refresh_token' => 'refresh-da-ana']),
@@ -69,7 +69,7 @@ class AgendasGoogleTest extends TestCase
     {
         Http::preventStrayRequests();
 
-        $this->actingAs($this->usuario('Administrador'))
+        $this->actingAs($this->usuario('Desenvolvedor'))
             ->withSession(['google_estado' => 'pedido-desta-sessao'])
             ->get('/google/retorno?state=forjado&code=codigo')
             ->assertRedirect('/usuarios?google=sessao');
@@ -77,7 +77,7 @@ class AgendasGoogleTest extends TestCase
         $this->assertDatabaseCount('contas_google', 0);
     }
 
-    public function test_sincronizar_agora_rele_a_agenda_inteira_e_conta_o_que_trouxe_so_para_administrador(): void
+    public function test_sincronizar_agora_rele_a_agenda_inteira_e_conta_o_que_trouxe_so_para_desenvolvedor(): void
     {
         $this->travelTo('2026-10-13 12:00:00');
         ContaGoogle::create(['email' => 'ana@gmail.com', 'nome' => 'Ana', 'refresh_token' => 'refresh', 'sincronizada_em' => '2026-10-13 11:00:00']);
@@ -95,7 +95,7 @@ class AgendasGoogleTest extends TestCase
             ->assertForbidden();
         Http::assertNothingSent();
 
-        $this->actingAs($this->usuario('Administrador'))
+        $this->actingAs($this->usuario('Desenvolvedor'))
             ->postJson('/api/agendas-google/sincronizar')
             ->assertOk()
             ->assertJsonPath('contas.0.sincronizadaEm', '13/10/2026 09:00')
@@ -116,7 +116,7 @@ class AgendasGoogleTest extends TestCase
             'resumo' => 'Conversa', 'decisoes' => [], 'proximos_passos' => [], 'status' => 'Agendada',
         ]);
 
-        $this->actingAs($this->usuario('Administrador'))
+        $this->actingAs($this->usuario('Desenvolvedor'))
             ->deleteJson("/api/agendas-google/{$conta->id}")
             ->assertNoContent();
 

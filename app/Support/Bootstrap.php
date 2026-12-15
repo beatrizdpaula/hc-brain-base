@@ -18,7 +18,10 @@ final class Bootstrap
                 'nome' => $usuario->name,
                 'email' => $usuario->email,
                 'perfil' => $usuario->perfil,
+                'area' => $usuario->area,
                 'iniciais' => $usuario->iniciais,
+                // A tela de Usuários limita o formulário ao que o servidor aceita.
+                'perfisAtribuiveis' => $usuario->perfisAtribuiveis(),
             ],
             'paginas' => Telas::menuPara($usuario),
             'auxiliares' => Telas::AUXILIARES,

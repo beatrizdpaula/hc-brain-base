@@ -6,7 +6,7 @@
 
 import { atualizar, enviar, obterColecao, remover } from "../comum/api.ts";
 
-export type PerfilUsuario = "Administrador" | "Gestor" | "Colaborador";
+export type PerfilUsuario = "Desenvolvedor" | "Administrador" | "Colaborador";
 
 export type StatusUsuario = "Ativo" | "Inativo";
 
@@ -19,6 +19,8 @@ export interface Usuario {
     status: StatusUsuario;
     ultimoAcesso: string;
     iniciais: string;
+    /** Se quem está logado pode editar e excluir este acesso. */
+    gerenciavel: boolean;
 }
 
 export interface DadosDeUsuario {

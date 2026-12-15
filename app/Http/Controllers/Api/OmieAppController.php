@@ -19,7 +19,7 @@ class OmieAppController extends Controller
             ->map(fn (OmieApp $app) => $this->resumo($app, incluirSecret: false));
 
         return response()->json([
-            'podeGerenciar' => $request->user()?->ehAdministrador() ?? false,
+            'podeGerenciar' => $request->user()?->ehDesenvolvedor() ?? false,
             'apps' => $apps,
         ]);
     }
@@ -46,7 +46,7 @@ class OmieAppController extends Controller
 
     public function destroy(Request $request, OmieApp $omieApp): Response
     {
-        abort_unless($request->user()?->ehAdministrador() ?? false, 403);
+        abort_unless($request->user()?->ehDesenvolvedor() ?? false, 403);
 
         $omieApp->delete();
 

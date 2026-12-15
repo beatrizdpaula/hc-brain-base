@@ -19,13 +19,13 @@ class UsuarioSeeder extends Seeder
      * for semeada.
      */
     private const EQUIPE = [
-        ['Beatriz', 'beatriz@healthcare.com.br', 'Administrador', 'Gestão', 'Ativo', '-0 days 10:42'],
-        ['Matheus', 'matheus@healthcare.com.br', 'Gestor', 'Comercial', 'Ativo', '-0 days 09:18'],
-        ['Carlos Mendes', 'carlos.mendes@healthcare.com.br', 'Gestor', 'Operações', 'Ativo', '-1 days 17:46'],
+        ['Beatriz', 'beatriz@healthcare.com.br', 'Desenvolvedor', 'Gestão', 'Ativo', '-0 days 10:42'],
+        ['Matheus', 'matheus@healthcare.com.br', 'Administrador', 'Comercial', 'Ativo', '-0 days 09:18'],
+        ['Carlos Mendes', 'carlos.mendes@healthcare.com.br', 'Administrador', 'Operações', 'Ativo', '-1 days 17:46'],
         ['Mariana Costa', 'mariana.costa@healthcare.com.br', 'Colaborador', 'Atendimento', 'Ativo', '-1 days 15:21'],
         ['Rafael Nogueira', 'rafael.nogueira@healthcare.com.br', 'Colaborador', 'Financeiro', 'Ativo', '-4 days 14:03'],
         ['Ana Souza', 'ana.souza@healthcare.com.br', 'Colaborador', 'Projetos', 'Inativo', '-11 days 11:12'],
-        ['Luciana Almeida', 'luciana.almeida@healthcare.com.br', 'Gestor', 'Comercial', 'Ativo', '-5 days 16:34'],
+        ['Luciana Almeida', 'luciana.almeida@healthcare.com.br', 'Administrador', 'Comercial', 'Ativo', '-5 days 16:34'],
     ];
 
     public function run(): void

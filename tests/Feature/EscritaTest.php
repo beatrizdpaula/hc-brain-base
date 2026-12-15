@@ -476,15 +476,15 @@ class EscritaTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $eu->id]);
     }
 
-    /** Sem administrador ativo não há quem governe o sistema. */
-    public function test_ultimo_administrador_nao_pode_ser_rebaixado_nem_excluido(): void
+    /** Sem desenvolvedor ativo não há quem governe o sistema. */
+    public function test_ultimo_desenvolvedor_nao_pode_ser_rebaixado_nem_excluido(): void
     {
-        $administrador = User::where('perfil', 'Administrador')->where('status', 'Ativo')->firstOrFail();
+        $administrador = User::where('perfil', 'Desenvolvedor')->where('status', 'Ativo')->firstOrFail();
         $administradorInativo = User::create([
             'name' => 'Admin Inativo',
             'email' => 'admin.inativo@healthcare.com.br',
             'password' => 'senha-de-teste',
-            'perfil' => 'Administrador',
+            'perfil' => 'Desenvolvedor',
             'area' => 'Gestão',
             'status' => 'Inativo',
         ]);

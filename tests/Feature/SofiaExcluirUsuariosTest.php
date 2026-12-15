@@ -9,21 +9,21 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * A Sofia só exclui usuários depois que o Administrador responde "confirmo"
+ * A Sofia só exclui usuários depois que o Desenvolvedor ou Administrador responde "confirmo"
  * numa mensagem seguinte à que preparou a exclusão.
  */
 class SofiaExcluirUsuariosTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function usuario(string $perfil = 'Colaborador', string $status = 'Ativo'): User
+    private function usuario(string $perfil = 'Colaborador', string $status = 'Ativo', string $area = 'Gestão'): User
     {
         return User::create([
             'name' => fake()->unique()->name(),
             'email' => fake()->unique()->safeEmail(),
             'password' => 'senha-forte-123',
             'perfil' => $perfil,
-            'area' => 'Gestão',
+            'area' => $area,
             'status' => $status,
         ]);
     }
@@ -42,10 +42,10 @@ class SofiaExcluirUsuariosTest extends TestCase
 
     public function test_prepara_sem_excluir_e_exclui_quando_a_proxima_mensagem_confirma(): void
     {
-        $administrador = $this->usuario('Administrador');
+        $administrador = $this->usuario('Desenvolvedor');
         $fica = $this->usuario();
         $sai = $this->usuario();
-        $tambemSai = $this->usuario('Gestor');
+        $tambemSai = $this->usuario('Administrador');
 
         $preparo = $this->mensagem($administrador, 'exclua todos menos eu e o fica', [
             'ids' => [$sai->id, $tambemSai->id, $administrador->id],
@@ -70,7 +70,7 @@ class SofiaExcluirUsuariosTest extends TestCase
 
     public function test_nao_exclui_na_mesma_mensagem_que_preparou(): void
     {
-        $administrador = $this->usuario('Administrador');
+        $administrador = $this->usuario('Desenvolvedor');
         $sai = $this->usuario();
 
         SofiaContexto::definir($administrador, 'search');
@@ -84,7 +84,7 @@ class SofiaExcluirUsuariosTest extends TestCase
 
     public function test_nao_exclui_se_a_proxima_mensagem_nao_confirma(): void
     {
-        $administrador = $this->usuario('Administrador');
+        $administrador = $this->usuario('Desenvolvedor');
         $sai = $this->usuario();
 
         $this->mensagem($administrador, 'exclua esse usuário', ['ids' => [$sai->id]]);
@@ -96,8 +96,8 @@ class SofiaExcluirUsuariosTest extends TestCase
 
     public function test_nao_confirma_exclusao_preparada_por_outra_pessoa(): void
     {
-        $administrador = $this->usuario('Administrador');
-        $outroAdministrador = $this->usuario('Administrador');
+        $administrador = $this->usuario('Desenvolvedor');
+        $outroAdministrador = $this->usuario('Desenvolvedor');
         $sai = $this->usuario();
 
         $this->mensagem($outroAdministrador, 'exclua esse usuário', ['ids' => [$sai->id]]);
@@ -107,15 +107,39 @@ class SofiaExcluirUsuariosTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $sai->id]);
     }
 
-    public function test_mantem_o_ultimo_administrador_ativo(): void
+    public function test_mantem_o_ultimo_desenvolvedor_ativo(): void
     {
-        $administradorInativo = $this->usuario('Administrador', 'Inativo');
-        $unicoAtivo = $this->usuario('Administrador');
+        $administradorInativo = $this->usuario('Desenvolvedor', 'Inativo');
+        $unicoAtivo = $this->usuario('Desenvolvedor');
         $sai = $this->usuario();
 
         $preparo = $this->mensagem($administradorInativo, 'exclua os dois', ['ids' => [$unicoAtivo->id, $sai->id]]);
 
         $this->assertSame([$sai->id], array_column($preparo['vao_ser_excluidos'], 'id'));
-        $this->assertSame('O sistema ficaria sem administrador ativo.', $preparo['mantidos'][0]['motivo']);
+        $this->assertSame('O sistema ficaria sem desenvolvedor ativo.', $preparo['mantidos'][0]['motivo']);
+    }
+
+    public function test_administrador_so_exclui_colaboradores_do_proprio_setor(): void
+    {
+        $administrador = $this->usuario('Administrador', area: 'Comercial');
+        $colaboradorDoSetor = $this->usuario(area: 'Comercial');
+        $outroAdministrador = $this->usuario('Administrador', area: 'Comercial');
+        $colaboradorDeOutroSetor = $this->usuario(area: 'Financeiro');
+
+        $preparo = $this->mensagem($administrador, 'exclua esses três', [
+            'ids' => [$colaboradorDoSetor->id, $outroAdministrador->id, $colaboradorDeOutroSetor->id],
+        ]);
+
+        $this->assertSame([$colaboradorDoSetor->id], array_column($preparo['vao_ser_excluidos'], 'id'));
+        $this->assertEqualsCanonicalizing(
+            [$outroAdministrador->email, $colaboradorDeOutroSetor->email],
+            array_column($preparo['mantidos'], 'email'),
+        );
+
+        $this->mensagem($administrador, 'confirmo', ['confirmar' => true]);
+
+        $this->assertDatabaseMissing('users', ['id' => $colaboradorDoSetor->id]);
+        $this->assertDatabaseHas('users', ['id' => $outroAdministrador->id]);
+        $this->assertDatabaseHas('users', ['id' => $colaboradorDeOutroSetor->id]);
     }
 }

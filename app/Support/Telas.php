@@ -85,7 +85,7 @@ final class Telas
 
     /**
      * Tela sem `perfis` vale para qualquer perfil, e sem `areas` para qualquer
-     * departamento. O Administrador e a área Gestão passam por cima das `areas`,
+     * departamento. O Desenvolvedor e a área Gestão passam por cima das `areas`,
      * mas não dos `perfis`.
      */
     public static function acessa(string $perfil, string $area, string $id): bool
@@ -100,7 +100,7 @@ final class Telas
         $areas = $tela['areas'] ?? null;
 
         return $areas === null
-            || in_array($perfil, User::PERFIS_ADMINISTRACAO, true)
+            || in_array($perfil, User::PERFIS_TODAS_AS_AREAS, true)
             || $area === User::AREA_GESTAO
             || in_array($area, $areas, true);
     }

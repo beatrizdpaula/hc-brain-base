@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 
 /**
  * A ida e a volta do consentimento do Google. Quem conecta é um
- * administrador; a agenda conectada é a da conta Google escolhida na tela do
+ * desenvolvedor; a agenda conectada é a da conta Google escolhida na tela do
  * Google, não a de quem está logado no HC Brain.
  */
 class GoogleController extends Controller
@@ -21,7 +21,7 @@ class GoogleController extends Controller
 
     public function conectar(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->ehAdministrador(), 403, 'Só um administrador conecta agendas do Google.');
+        abort_unless($request->user()->ehDesenvolvedor(), 403, 'Só um desenvolvedor conecta agendas do Google.');
         abort_unless(GoogleAgenda::configurada(), 503, 'Defina GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no ambiente para conectar agendas.');
 
         $estado = Str::random(40);
@@ -37,7 +37,7 @@ class GoogleController extends Controller
      */
     public function retorno(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->ehAdministrador(), 403, 'Só um administrador conecta agendas do Google.');
+        abort_unless($request->user()->ehDesenvolvedor(), 403, 'Só um desenvolvedor conecta agendas do Google.');
 
         // YouTube Insights reusa /google/retorno (URI já cadastrada no Cloud).
         if ($request->session()->has(YoutubeAnalyticsController::ESTADO)) {

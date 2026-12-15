@@ -225,9 +225,14 @@ não a conta, para que a tela não vire uma lista de quem tem acesso ao HC Brain
 `/senha`; a tela de login não leva até lá, onde o botão "Esqueci minha senha" é o aviso
 demonstrativo do protótipo.
 
+Os perfis são Desenvolvedor (governa o sistema inteiro, as integrações e todos os acessos),
+Administrador (administra o próprio setor, que é a sua área) e Colaborador. Na tela de
+Usuários o Administrador só vê o próprio setor e só cadastra, altera ou exclui Colaboradores
+dele — nunca outro Administrador ou um Desenvolvedor.
+
 Na tela de Usuários, duas coisas não são permitidas, porque nenhuma delas tem volta pela
 interface: excluir o próprio acesso e remover ou rebaixar a última pessoa com perfil de
-Administrador ativo.
+Desenvolvedor ativo.
 
 A equipe semeada é de demonstração e entra com uma senha conhecida, anunciada na própria
 tela de login. Num ambiente que deixe de ser demonstração isso precisa cair: defina

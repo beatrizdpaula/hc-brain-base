@@ -19,7 +19,7 @@ class YoutubeAnalyticsController extends Controller
 
     public function conectar(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->ehAdministrador(), 403, 'Só um administrador conecta o YouTube Analytics.');
+        abort_unless($request->user()->ehDesenvolvedor(), 403, 'Só um desenvolvedor conecta o YouTube Analytics.');
         abort_unless(YouTubeAnalytics::configurada(), 503, 'Defina GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET no ambiente.');
 
         $estado = Str::random(40);
@@ -31,7 +31,7 @@ class YoutubeAnalyticsController extends Controller
 
     public function retorno(Request $request): RedirectResponse
     {
-        abort_unless($request->user()->ehAdministrador(), 403, 'Só um administrador conecta o YouTube Analytics.');
+        abort_unless($request->user()->ehDesenvolvedor(), 403, 'Só um desenvolvedor conecta o YouTube Analytics.');
 
         $estado = $request->session()->pull(self::ESTADO);
 

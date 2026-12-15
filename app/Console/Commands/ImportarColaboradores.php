@@ -24,11 +24,17 @@ class ImportarColaboradores extends Command
 
     protected $description = 'Importa colaboradores de uma planilha Excel como usuários do HC Brain';
 
-    /** @var array<string, string> função na planilha => perfil no Brain */
+    /**
+     * Função na planilha => perfil no Brain. O administrador da automação é
+     * o dono do sistema (Desenvolvedor no Brain) e o gestor administra o setor.
+     *
+     * @var array<string, string>
+     */
     private const PERFIS = [
-        'administrador' => 'Administrador',
-        'admin' => 'Administrador',
-        'gestor' => 'Gestor',
+        'desenvolvedor' => 'Desenvolvedor',
+        'administrador' => 'Desenvolvedor',
+        'admin' => 'Desenvolvedor',
+        'gestor' => 'Administrador',
         'funcionário' => 'Colaborador',
         'funcionario' => 'Colaborador',
         'colaborador' => 'Colaborador',

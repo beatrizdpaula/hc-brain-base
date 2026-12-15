@@ -28,7 +28,7 @@ class ContaGoogleController extends Controller
      */
     public function sincronizar(Request $request): JsonResponse
     {
-        abort_unless($request->user()->ehAdministrador(), 403, 'Só um administrador sincroniza as agendas do Google.');
+        abort_unless($request->user()->ehDesenvolvedor(), 403, 'Só um desenvolvedor sincroniza as agendas do Google.');
 
         Artisan::call('hc:sincronizar-agendas', ['--completa' => true]);
 
@@ -44,7 +44,7 @@ class ContaGoogleController extends Controller
     /** As reuniões que vieram desta agenda ficam no histórico, só perdem o vínculo. */
     public function destroy(Request $request, ContaGoogle $contaGoogle): Response
     {
-        abort_unless($request->user()->ehAdministrador(), 403, 'Só um administrador desconecta agendas do Google.');
+        abort_unless($request->user()->ehDesenvolvedor(), 403, 'Só um desenvolvedor desconecta agendas do Google.');
 
         $contaGoogle->delete();
 

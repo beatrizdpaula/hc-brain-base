@@ -103,7 +103,7 @@ class PrepararBase extends Command
         if ($criando) {
             $usuario->fill([
                 'name' => config('hc.acesso_inicial.nome'),
-                'perfil' => 'Administrador',
+                'perfil' => User::DESENVOLVEDOR,
                 'area' => 'Gestão',
                 'status' => 'Ativo',
             ]);

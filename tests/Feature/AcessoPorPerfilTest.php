@@ -12,10 +12,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * Usuários é só do Administrador; Financeiro é de Administrador e Gestor.
- * Comercial, Financeiro e a operação ficam com o próprio departamento; o
- * Administrador e a área Gestão veem todos. A regra vale para o menu, a URL,
- * a API, o Início, a Pesquisa, a ficha do cliente e a Sofia.
+ * Usuários e Financeiro são de Desenvolvedor e Administrador. Comercial,
+ * Financeiro e a operação ficam com o próprio departamento; o Desenvolvedor
+ * e a área Gestão veem todos. A regra vale para o menu, a URL, a API, o
+ * Início, a Pesquisa, a ficha do cliente e a Sofia.
  */
 class AcessoPorPerfilTest extends TestCase
 {
@@ -44,16 +44,18 @@ class AcessoPorPerfilTest extends TestCase
     public static function matrizDeAcesso(): array
     {
         return [
+            'desenvolvedor abre usuários' => ['Desenvolvedor', 'Comercial', 'usuarios', true],
             'administrador abre usuários' => ['Administrador', 'Comercial', 'usuarios', true],
-            'gestor não abre usuários' => ['Gestor', 'Gestão', 'usuarios', false],
             'colaborador não abre usuários' => ['Colaborador', 'Gestão', 'usuarios', false],
-            'administrador de outra área abre financeiro' => ['Administrador', 'Comercial', 'financeiro', true],
-            'gestor do financeiro abre financeiro' => ['Gestor', 'Financeiro', 'financeiro', true],
-            'gestor da gestão abre financeiro' => ['Gestor', 'Gestão', 'financeiro', true],
-            'gestor do comercial não abre financeiro' => ['Gestor', 'Comercial', 'financeiro', false],
+            'desenvolvedor de outra área abre financeiro' => ['Desenvolvedor', 'Comercial', 'financeiro', true],
+            'administrador do financeiro abre financeiro' => ['Administrador', 'Financeiro', 'financeiro', true],
+            'administrador da gestão abre financeiro' => ['Administrador', 'Gestão', 'financeiro', true],
+            'administrador do comercial não abre financeiro' => ['Administrador', 'Comercial', 'financeiro', false],
             'colaborador do financeiro não abre financeiro' => ['Colaborador', 'Financeiro', 'financeiro', false],
             'colaborador não abre gestão' => ['Colaborador', 'Gestão', 'gestao', false],
-            'gestor de operações abre gestão' => ['Gestor', 'Operações', 'gestao', true],
+            'administrador de operações abre gestão' => ['Administrador', 'Operações', 'gestao', true],
+            'administrador do comercial não abre reuniões' => ['Administrador', 'Comercial', 'reunioes', false],
+            'desenvolvedor do comercial abre reuniões' => ['Desenvolvedor', 'Comercial', 'reunioes', true],
             'comercial abre comercial' => ['Colaborador', 'Comercial', 'comercial', true],
             'comercial abre marketing' => ['Colaborador', 'Comercial', 'marketing', true],
             'comercial abre novos clientes e distratos' => ['Colaborador', 'Comercial', 'movimentacao', true],
@@ -116,15 +118,13 @@ class AcessoPorPerfilTest extends TestCase
         $this->assertSame('Quem pergunta não tem acesso a Reuniões no HC Brain.', $resposta['erro']);
     }
 
-    public function test_gestor_nao_cria_administrador_pela_api(): void
+    public function test_administrador_nao_cria_desenvolvedor_pela_api(): void
     {
-        $this->actingAs($this->usuario('Gestor'))->get('/usuarios')->assertForbidden();
-
-        $this->postJson('/api/usuarios', [
+        $this->actingAs($this->usuario('Administrador'))->postJson('/api/usuarios', [
             'nome' => 'Conta Nova',
             'email' => 'conta.nova@healthcare.com.br',
             'senha' => 'senha-forte-123',
-            'perfil' => 'Administrador',
+            'perfil' => 'Desenvolvedor',
             'area' => 'Gestão',
             'status' => 'Ativo',
         ])->assertForbidden();
@@ -132,19 +132,19 @@ class AcessoPorPerfilTest extends TestCase
         $this->assertDatabaseMissing('users', ['email' => 'conta.nova@healthcare.com.br']);
     }
 
-    public function test_gestor_nao_promove_a_si_mesmo(): void
+    public function test_administrador_nao_promove_a_si_mesmo(): void
     {
-        $gestor = $this->usuario('Gestor');
+        $administrador = $this->usuario('Administrador');
 
-        $this->actingAs($gestor)->putJson("/api/usuarios/{$gestor->id}", [
-            'nome' => $gestor->name,
-            'email' => $gestor->email,
-            'perfil' => 'Administrador',
-            'area' => $gestor->area,
+        $this->actingAs($administrador)->putJson("/api/usuarios/{$administrador->id}", [
+            'nome' => $administrador->name,
+            'email' => $administrador->email,
+            'perfil' => 'Desenvolvedor',
+            'area' => $administrador->area,
             'status' => 'Ativo',
         ])->assertForbidden();
 
-        $this->assertSame('Gestor', $gestor->fresh()->perfil);
+        $this->assertSame('Administrador', $administrador->fresh()->perfil);
     }
 
     public function test_colaborador_nao_abre_o_financeiro_nem_a_api(): void
@@ -154,11 +154,11 @@ class AcessoPorPerfilTest extends TestCase
         $this->postJson('/api/empresas/empresaX/omie/sincronizar')->assertForbidden();
     }
 
-    public function test_gestor_abre_o_financeiro(): void
+    public function test_administrador_abre_o_financeiro(): void
     {
         $this->withoutVite();
 
-        $this->actingAs($this->usuario('Gestor', 'Financeiro'))->get('/financeiro')->assertOk();
+        $this->actingAs($this->usuario('Administrador', 'Financeiro'))->get('/financeiro')->assertOk();
         $this->getJson('/api/financeiro')->assertOk();
     }
 
@@ -182,7 +182,7 @@ class AcessoPorPerfilTest extends TestCase
             ->assertJsonPath('empresa.nome', 'Empresa X')
             ->assertJsonPath('financeiro', null);
 
-        $this->actingAs($this->usuario('Gestor'))
+        $this->actingAs($this->usuario('Administrador'))
             ->getJson('/api/empresas/empresaX')
             ->assertOk()
             ->assertJsonPath('financeiro.atual', 750);
@@ -198,7 +198,7 @@ class AcessoPorPerfilTest extends TestCase
             ->assertDontSee('empresaOmieVinculo')
             ->assertDontSee('Financeiro da empresa');
 
-        $this->actingAs($this->usuario('Gestor'))
+        $this->actingAs($this->usuario('Administrador'))
             ->get('/clientes/empresaX')
             ->assertOk()
             ->assertSee('Financeiro da empresa');
@@ -206,18 +206,18 @@ class AcessoPorPerfilTest extends TestCase
 
     public function test_pesquisa_nao_aponta_a_equipe_para_usuarios_de_quem_nao_abre(): void
     {
-        $colega = $this->usuario('Gestor');
+        $colega = $this->usuario('Administrador');
 
         $resultado = fn (User $quem) => collect($this->actingAs($quem)->getJson('/api/pesquisa')->assertOk()->json())
             ->firstWhere('title', $colega->name);
 
         $this->assertNull($resultado($this->usuario('Colaborador'))['caminho']);
-        $this->assertSame('/usuarios', $resultado($this->usuario('Administrador'))['caminho']);
+        $this->assertSame('/usuarios', $resultado($this->usuario('Desenvolvedor'))['caminho']);
     }
 
-    public function test_sofia_nao_oferece_nem_executa_ferramentas_de_usuarios_para_quem_nao_e_administrador(): void
+    public function test_sofia_nao_oferece_nem_executa_ferramentas_de_usuarios_para_colaborador(): void
     {
-        SofiaContexto::definir($this->usuario('Gestor'), 'search');
+        SofiaContexto::definir($this->usuario('Colaborador'), 'search');
 
         $nomes = array_column(array_column(SofiaTools::definicoes(), 'function'), 'name');
         $this->assertNotContains('criar_usuario', $nomes);
@@ -228,7 +228,7 @@ class AcessoPorPerfilTest extends TestCase
         $resposta = json_decode(SofiaTools::executar('criar_usuario', [
             'nome' => 'Pela Sofia',
             'email' => 'pela.sofia@healthcare.com.br',
-            'perfil' => 'Administrador',
+            'perfil' => 'Desenvolvedor',
         ]), true);
 
         $this->assertSame('Quem pergunta não tem acesso a Usuários no HC Brain.', $resposta['erro']);
@@ -252,11 +252,11 @@ class AcessoPorPerfilTest extends TestCase
         SofiaContexto::definir($this->usuario('Colaborador'), 'search');
         $paraColaborador = json_decode(SofiaTools::executar('detalhar_empresa', ['empresa_id' => 'empresaX']), true);
 
-        SofiaContexto::definir($this->usuario('Gestor'), 'search');
-        $paraGestor = json_decode(SofiaTools::executar('detalhar_empresa', ['empresa_id' => 'empresaX']), true);
+        SofiaContexto::definir($this->usuario('Administrador'), 'search');
+        $paraAdministrador = json_decode(SofiaTools::executar('detalhar_empresa', ['empresa_id' => 'empresaX']), true);
 
         $this->assertSame('Empresa X', $paraColaborador['nome']);
         $this->assertNull($paraColaborador['financeiro']);
-        $this->assertSame(750, $paraGestor['financeiro']['honorario_atual']);
+        $this->assertSame(750, $paraAdministrador['financeiro']['honorario_atual']);
     }
 }

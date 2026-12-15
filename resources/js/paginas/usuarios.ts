@@ -31,8 +31,7 @@ import { iniciarPagina } from "../comum/shell.ts";
 
 iniciarPagina("usuarios");
 
-const PERFIS = ["Administrador", "Gestor", "Colaborador"];
-const AREAS = [
+const TODAS_AS_AREAS = [
     "Gestão",
     "Comercial",
     "Operações",
@@ -41,6 +40,13 @@ const AREAS = [
     "Projetos",
 ];
 const SITUACOES = ["Ativo", "Inativo"];
+
+/* O Desenvolvedor dá qualquer perfil em qualquer área; o Administrador só
+   cadastra no próprio setor. O servidor recusa o resto de qualquer forma. */
+const sessao = usuarioLogado();
+const ehDesenvolvedor = sessao.perfil === "Desenvolvedor";
+const PERFIS = sessao.perfisAtribuiveis;
+const AREAS = ehDesenvolvedor ? TODAS_AS_AREAS : [sessao.area];
 
 const QUANTIDADES = [10, 20, 50] as const;
 
@@ -119,7 +125,7 @@ function renderUsuarios(): void {
         filtrados.filter((usuario) => usuario.status === "Ativo").length,
     );
     porId("usuariosAdmins").textContent = String(
-        filtrados.filter((usuario) => usuario.perfil === "Administrador").length,
+        filtrados.filter((usuario) => usuario.perfil !== "Colaborador").length,
     );
     porId("usuariosUltimo").textContent = filtrados[0]?.ultimoAcesso || "—";
     porId("usuariosCount").textContent = plural(filtrados.length, "usuário", "usuários");
@@ -142,10 +148,14 @@ function renderUsuarios(): void {
               <td>${escapar(usuario.area)}</td>
               <td><span class="tag ${usuario.status === "Ativo" ? "green" : "red"}">${escapar(usuario.status)}</span></td>
               <td class="usuario-access">${escapar(usuario.ultimoAcesso)}</td>
-              <td class="usuario-acoes">
+              <td class="usuario-acoes">${
+                  usuario.gerenciavel
+                      ? `
                 <button type="button" class="icon-button" data-editar="${usuario.id}" aria-label="Editar ${escapar(usuario.nome)}">
                   ${icone("settings")}
-                </button>
+                </button>`
+                      : ""
+              }
               </td>
             </tr>
           `,
@@ -437,7 +447,7 @@ function renderAgendas({ configurada, contas }: AgendasGoogle): void {
     });
 }
 
-if (usuarioLogado().perfil === "Administrador") {
+if (ehDesenvolvedor) {
     porId("agendasGoogle").hidden = false;
     renderAgendas(await carregarAgendas());
 

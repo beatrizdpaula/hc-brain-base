@@ -9,7 +9,7 @@ class SalvarOmieAppRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->ehAdministrador() ?? false;
+        return $this->user()?->ehDesenvolvedor() ?? false;
     }
 
     /** @return array<string, mixed> */

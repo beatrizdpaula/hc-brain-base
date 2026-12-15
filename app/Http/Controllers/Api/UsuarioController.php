@@ -14,9 +14,19 @@ use Illuminate\Http\Response;
 
 class UsuarioController extends Controller
 {
-    public function index(): AnonymousResourceCollection
+    private const SO_COLABORADORES_DO_SETOR = 'Como Administrador, você só altera Colaboradores do seu setor.';
+
+    /** O Desenvolvedor vê a equipe inteira; o Administrador, só o próprio setor. */
+    public function index(Request $request): AnonymousResourceCollection
     {
-        return UsuarioResource::collection(User::orderBy('id')->get());
+        $quem = $request->user();
+
+        return UsuarioResource::collection(
+            User::query()
+                ->when(! $quem->ehDesenvolvedor(), fn ($consulta) => $consulta->where('area', $quem->area))
+                ->orderBy('id')
+                ->get()
+        );
     }
 
     /**
@@ -26,6 +36,8 @@ class UsuarioController extends Controller
     public function store(CadastrarUsuarioRequest $request): JsonResponse
     {
         $dados = $request->validated();
+
+        $this->recusarSeNaoPodeAtribuir($request->user(), $dados['perfil'], $dados['area']);
 
         $usuario = User::create([
             'name' => $dados['nome'],
@@ -42,11 +54,15 @@ class UsuarioController extends Controller
     public function update(AtualizarUsuarioRequest $request, User $usuario): UsuarioResource
     {
         $dados = $request->validated();
+        $quem = $request->user();
 
-        $this->recusarSeUltimoAdministrador(
+        abort_unless($quem->gerenciaUsuario($usuario), 403, self::SO_COLABORADORES_DO_SETOR);
+        $this->recusarSeNaoPodeAtribuir($quem, $dados['perfil'], $dados['area']);
+
+        $this->recusarSeUltimoDesenvolvedor(
             $usuario,
-            $dados['perfil'] !== 'Administrador' || $dados['status'] !== 'Ativo',
-            'Esta é a única pessoa com perfil de Administrador ativo: promova outra antes de mudar este acesso.'
+            $dados['perfil'] !== User::DESENVOLVEDOR || $dados['status'] !== 'Ativo',
+            'Esta é a única pessoa com perfil de Desenvolvedor ativo: promova outra antes de mudar este acesso.'
         );
 
         // Senha em branco significa "não mexer", não "apagar a senha".
@@ -72,10 +88,12 @@ class UsuarioController extends Controller
             'Você não pode excluir o seu próprio acesso.'
         );
 
-        $this->recusarSeUltimoAdministrador(
+        abort_unless($request->user()->gerenciaUsuario($usuario), 403, self::SO_COLABORADORES_DO_SETOR);
+
+        $this->recusarSeUltimoDesenvolvedor(
             $usuario,
             true,
-            'Esta é a única pessoa com perfil de Administrador ativo: o sistema ficaria sem quem administra.'
+            'Esta é a única pessoa com perfil de Desenvolvedor ativo: o sistema ficaria sem quem administra.'
         );
 
         $usuario->delete();
@@ -83,17 +101,26 @@ class UsuarioController extends Controller
         return response()->noContent();
     }
 
+    private function recusarSeNaoPodeAtribuir(User $quem, string $perfil, string $area): void
+    {
+        abort_unless(
+            $quem->podeAtribuirAcesso($perfil, $area),
+            403,
+            "Como Administrador, você só cadastra Colaboradores ou Administradores do seu setor ({$quem->area})."
+        );
+    }
+
     /**
-     * Um HC Brain sem administrador ativo é um sistema que ninguém consegue
+     * Um HC Brain sem desenvolvedor ativo é um sistema que ninguém consegue
      * mais governar — e não há como desfazer isso pela interface.
      */
-    private function recusarSeUltimoAdministrador(User $usuario, bool $perderiaOPerfil, string $mensagem): void
+    private function recusarSeUltimoDesenvolvedor(User $usuario, bool $perderiaOPerfil, string $mensagem): void
     {
-        if (! $perderiaOPerfil || $usuario->perfil !== 'Administrador' || $usuario->status !== 'Ativo') {
+        if (! $perderiaOPerfil || $usuario->perfil !== User::DESENVOLVEDOR || $usuario->status !== 'Ativo') {
             return;
         }
 
-        $outros = User::where('perfil', 'Administrador')
+        $outros = User::where('perfil', User::DESENVOLVEDOR)
             ->where('status', 'Ativo')
             ->whereKeyNot($usuario->getKey())
             ->exists();

@@ -85,13 +85,13 @@ class MarketingTest extends TestCase
             'name' => 'Admin Marketing',
             'email' => 'admin.marketing@hc.com.br',
             'password' => 'senha-de-teste',
-            'perfil' => 'Administrador',
+            'perfil' => 'Desenvolvedor',
             'area' => 'Gestão',
             'status' => 'Ativo',
         ]);
     }
 
-    public function test_so_administrador_conecta_e_desconecta_youtube_insights(): void
+    public function test_so_desenvolvedor_conecta_e_desconecta_youtube_insights(): void
     {
         config(['services.google.client_id' => 'cliente', 'services.google.client_secret' => 'segredo']);
 

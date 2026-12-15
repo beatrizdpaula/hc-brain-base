@@ -44,7 +44,7 @@ class ImportarColaboradoresTest extends TestCase
 
         $admin = User::where('email', 'agustina@example.net')->sole();
         $this->assertSame('Agustina Delvalle', $admin->name);
-        $this->assertSame('Administrador', $admin->perfil);
+        $this->assertSame('Desenvolvedor', $admin->perfil);
         $this->assertSame('Operações', $admin->area);
         $this->assertTrue(password_verify('senha-importada', $admin->password));
 
@@ -59,7 +59,7 @@ class ImportarColaboradoresTest extends TestCase
             'name' => 'Nome antigo',
             'email' => 'atendimento0@healthcarecontabilidade.com.br',
             'password' => 'senha-que-fica',
-            'perfil' => 'Gestor',
+            'perfil' => 'Administrador',
             'area' => 'Comercial',
             'status' => 'Inativo',
         ]);

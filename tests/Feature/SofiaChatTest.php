@@ -757,7 +757,7 @@ class SofiaChatTest extends TestCase
 
     public function test_sofia_nao_tem_ferramenta_de_criar_empresa(): void
     {
-        SofiaContexto::definir(User::where('perfil', 'Administrador')->firstOrFail(), 'search');
+        SofiaContexto::definir(User::where('perfil', 'Desenvolvedor')->firstOrFail(), 'search');
 
         $nomes = collect(SofiaTools::definicoes())
             ->pluck('function.name')

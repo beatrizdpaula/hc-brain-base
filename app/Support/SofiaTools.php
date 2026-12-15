@@ -831,7 +831,10 @@ final class SofiaTools
      */
     private static function listarUsuarios(array $argumentos): array
     {
-        $consulta = User::query()->orderBy('name');
+        $quem = self::quemPergunta();
+        $consulta = User::query()
+            ->when(! $quem->ehDesenvolvedor(), fn (Builder $q) => $q->where('area', $quem->area))
+            ->orderBy('name');
 
         $termo = self::texto($argumentos, 'termo');
         if ($termo !== '') {
@@ -958,6 +961,14 @@ final class SofiaTools
             return ['erro' => 'Área inválida.', 'areas' => User::AREAS];
         }
 
+        $quem = self::quemPergunta();
+        if (! $quem->podeAtribuirAcesso($perfil, $area)) {
+            return [
+                'erro' => "Como Administrador, você só cadastra Colaboradores ou Administradores do seu setor ({$quem->area}).",
+                'perfis' => $quem->perfisAtribuiveis(),
+            ];
+        }
+
         $status = self::texto($argumentos, 'status') ?: 'Ativo';
         if (! in_array($status, User::STATUS, true)) {
             return ['erro' => 'Status inválido.', 'status' => User::STATUS];
@@ -1082,8 +1093,9 @@ final class SofiaTools
     }
 
     /**
-     * Mesmas travas da tela Usuários: ninguém exclui o próprio acesso e o
-     * sistema não fica sem administrador ativo.
+     * Mesmas travas da tela Usuários: ninguém exclui o próprio acesso, o
+     * Administrador só exclui Colaboradores do próprio setor e o sistema não
+     * fica sem desenvolvedor ativo.
      *
      * @param  Collection<int, User>  $usuarios
      * @return array{0: Collection<int, User>, 1: list<array{nome: string, email: string, motivo: string}>}
@@ -1098,20 +1110,30 @@ final class SofiaTools
         [$proprio, $excluir] = $usuarios->partition(fn (User $usuario) => $usuario->id === $quemPergunta);
         $proprio->each(fn (User $usuario) => $manter($usuario, 'Você não pode excluir o seu próprio acesso.'));
 
-        $sobraAdministrador = User::query()
-            ->where('perfil', 'Administrador')
+        $quem = self::quemPergunta();
+        [$foraDoAlcance, $excluir] = $excluir->partition(fn (User $usuario) => ! $quem->gerenciaUsuario($usuario));
+        $foraDoAlcance->each(fn (User $usuario) => $manter($usuario, 'Como Administrador, você só exclui Colaboradores do seu setor.'));
+
+        $sobraDesenvolvedor = User::query()
+            ->where('perfil', User::DESENVOLVEDOR)
             ->where('status', 'Ativo')
             ->whereKeyNot($excluir->modelKeys())
             ->exists();
 
-        if (! $sobraAdministrador) {
-            [$administradores, $excluir] = $excluir->partition(
-                fn (User $usuario) => $usuario->perfil === 'Administrador' && $usuario->status === 'Ativo',
+        if (! $sobraDesenvolvedor) {
+            [$desenvolvedores, $excluir] = $excluir->partition(
+                fn (User $usuario) => $usuario->perfil === User::DESENVOLVEDOR && $usuario->status === 'Ativo',
             );
-            $administradores->each(fn (User $usuario) => $manter($usuario, 'O sistema ficaria sem administrador ativo.'));
+            $desenvolvedores->each(fn (User $usuario) => $manter($usuario, 'O sistema ficaria sem desenvolvedor ativo.'));
         }
 
         return [$excluir->values(), $mantidos];
+    }
+
+    /** Quem conversa com a Sofia, com o perfil e o setor que valem para as travas de Usuários. */
+    private static function quemPergunta(): User
+    {
+        return new User(['perfil' => SofiaContexto::perfil(), 'area' => SofiaContexto::area()]);
     }
 
     private static function confirmou(string $mensagem): bool

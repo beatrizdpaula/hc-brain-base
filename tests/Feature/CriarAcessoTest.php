@@ -20,7 +20,7 @@ class CriarAcessoTest extends TestCase
         $this->artisan('hc:acesso', [
             '--nome' => 'Beatriz de Paula',
             '--email' => 'beatriz@healthcare.com.br',
-            '--perfil' => 'Administrador',
+            '--perfil' => 'Desenvolvedor',
             '--area' => 'Gestão',
         ])
             ->expectsQuestion('Senha (mínimo de 8 caracteres)', 'uma-senha-boa')
@@ -29,7 +29,7 @@ class CriarAcessoTest extends TestCase
 
         $usuario = User::where('email', 'beatriz@healthcare.com.br')->firstOrFail();
 
-        $this->assertSame('Administrador', $usuario->perfil);
+        $this->assertSame('Desenvolvedor', $usuario->perfil);
         $this->assertSame('Ativo', $usuario->status);
         $this->assertTrue(Hash::check('uma-senha-boa', $usuario->password));
     }
@@ -39,7 +39,7 @@ class CriarAcessoTest extends TestCase
         $this->artisan('hc:acesso', [
             '--nome' => 'Beatriz',
             '--email' => 'beatriz@healthcare.com.br',
-            '--perfil' => 'Gestor',
+            '--perfil' => 'Administrador',
             '--area' => 'Gestão',
         ])
             ->expectsQuestion('Senha (mínimo de 8 caracteres)', 'uma-senha-boa')
@@ -56,7 +56,7 @@ class CriarAcessoTest extends TestCase
         $this->artisan('hc:acesso', [
             '--nome' => 'Beatriz',
             '--email' => 'beatriz@healthcare.com.br',
-            '--perfil' => 'Administrador',
+            '--perfil' => 'Desenvolvedor',
             '--area' => 'Gestão',
         ])
             ->expectsQuestion('Senha (mínimo de 8 caracteres)', 'curta')
@@ -72,7 +72,7 @@ class CriarAcessoTest extends TestCase
         $this->artisan('hc:acesso', [
             '--nome' => 'Beatriz',
             '--email' => 'beatriz@healthcare.com.br',
-            '--perfil' => 'Administrador',
+            '--perfil' => 'Desenvolvedor',
             '--area' => 'Gestão',
             '--senha' => 'senha-escolhida',
         ])->assertSuccessful();
@@ -90,7 +90,7 @@ class CriarAcessoTest extends TestCase
         $this->artisan('hc:acesso', [
             '--nome' => 'Beatriz',
             '--email' => 'beatriz@healthcare.com.br',
-            '--perfil' => 'Administrador',
+            '--perfil' => 'Desenvolvedor',
             '--area' => 'Gestão',
             '--senha-aleatoria' => true,
         ])->assertSuccessful();

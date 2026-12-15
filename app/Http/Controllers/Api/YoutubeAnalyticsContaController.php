@@ -34,7 +34,7 @@ class YoutubeAnalyticsContaController extends Controller
 
     public function destroy(Request $request): Response
     {
-        abort_unless($request->user()->ehAdministrador(), 403, 'Só um administrador desconecta o YouTube Analytics.');
+        abort_unless($request->user()->ehDesenvolvedor(), 403, 'Só um desenvolvedor desconecta o YouTube Analytics.');
 
         ContaYoutubeAnalytics::query()->delete();
 

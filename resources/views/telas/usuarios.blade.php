@@ -46,8 +46,8 @@
         <label for="usuarioRoleFilter">Perfil</label>
         <select id="usuarioRoleFilter">
           <option value="Todos">Todos os perfis</option>
+          <option value="Desenvolvedor">Desenvolvedor</option>
           <option value="Administrador">Administrador</option>
-          <option value="Gestor">Gestor</option>
           <option value="Colaborador">Colaborador</option>
         </select>
       </div>
@@ -101,7 +101,7 @@
       </div>
     </div>
 
-    {{-- Só administradores veem: o script mostra o painel conforme o perfil. --}}
+    {{-- Só desenvolvedores veem: o script mostra o painel conforme o perfil. --}}
     <div class="panel agendas-google" id="agendasGoogle" hidden>
       <div class="panel-head">
         <div>

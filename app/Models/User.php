@@ -22,19 +22,31 @@ class User extends Authenticatable
 {
     use Notifiable;
 
-    public const PERFIS = ['Administrador', 'Gestor', 'Colaborador'];
+    public const DESENVOLVEDOR = 'Desenvolvedor';
+
+    public const ADMINISTRADOR = 'Administrador';
+
+    public const COLABORADOR = 'Colaborador';
+
+    public const PERFIS = [self::DESENVOLVEDOR, self::ADMINISTRADOR, self::COLABORADOR];
 
     public const AREAS = ['Gestão', 'Comercial', 'Operações', 'Atendimento', 'Financeiro', 'Projetos'];
 
     public const STATUS = ['Ativo', 'Inativo'];
 
     /** Perfis que veem a Gestão estratégica e o Financeiro: receita e honorários são números da diretoria. */
-    public const PERFIS_GESTAO = ['Administrador', 'Gestor'];
+    public const PERFIS_GESTAO = [self::DESENVOLVEDOR, self::ADMINISTRADOR];
 
-    /** Perfis que gerenciam os acessos (tela de Usuários e a Sofia criando contas). */
-    public const PERFIS_ADMINISTRACAO = ['Administrador'];
+    /**
+     * Perfis que abrem a tela de Usuários (e as ferramentas de usuários da
+     * Sofia). O Administrador só gerencia os Colaboradores do próprio setor.
+     */
+    public const PERFIS_ADMINISTRACAO = [self::DESENVOLVEDOR, self::ADMINISTRADOR];
 
-    /** Área que enxerga as telas de todos os departamentos, como o Administrador. */
+    /** Perfis que enxergam as telas de todos os departamentos. */
+    public const PERFIS_TODAS_AS_AREAS = [self::DESENVOLVEDOR];
+
+    /** Área que enxerga as telas de todos os departamentos, como o Desenvolvedor. */
     public const AREA_GESTAO = 'Gestão';
 
     /** Departamentos da operação: Reuniões, Projetos, Processos e Relatórios. */
@@ -49,9 +61,61 @@ class User extends Authenticatable
         ];
     }
 
+    /** Quem governa o sistema inteiro: integrações, todos os setores e todos os acessos. */
+    public function ehDesenvolvedor(): bool
+    {
+        return $this->perfil === self::DESENVOLVEDOR;
+    }
+
+    /** Administrador de um setor: a área dele é o setor que administra. */
     public function ehAdministrador(): bool
     {
-        return $this->perfil === 'Administrador';
+        return $this->perfil === self::ADMINISTRADOR;
+    }
+
+    /**
+     * Quem esta pessoa pode ver e alterar na tela de Usuários. O Desenvolvedor
+     * vê todos; o Administrador só os Colaboradores do próprio setor — nunca
+     * outro Administrador, um Desenvolvedor ou a si mesmo.
+     */
+    public function gerenciaUsuario(User $alvo): bool
+    {
+        if ($this->ehDesenvolvedor()) {
+            return true;
+        }
+
+        return $this->ehAdministrador()
+            && $alvo->perfil === self::COLABORADOR
+            && $alvo->area === $this->area;
+    }
+
+    /**
+     * Se esta pessoa pode deixar um acesso com este perfil e esta área. O
+     * Administrador mantém o acesso dentro do próprio setor e não cria nem
+     * promove ninguém a Desenvolvedor.
+     */
+    public function podeAtribuirAcesso(string $perfil, string $area): bool
+    {
+        if ($this->ehDesenvolvedor()) {
+            return true;
+        }
+
+        return $this->ehAdministrador()
+            && $perfil !== self::DESENVOLVEDOR
+            && $area === $this->area;
+    }
+
+    /**
+     * Perfis que esta pessoa pode escolher ao cadastrar ou editar alguém.
+     *
+     * @return list<string>
+     */
+    public function perfisAtribuiveis(): array
+    {
+        return array_values(array_filter(
+            self::PERFIS,
+            fn (string $perfil) => $this->podeAtribuirAcesso($perfil, (string) $this->area),
+        ));
     }
 
     /** Se o perfil e a área abrem a tela, conforme os `perfis` e as `areas` do mapa em Telas. */

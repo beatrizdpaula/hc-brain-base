@@ -10,7 +10,10 @@ export interface SessaoUsuario {
     nome: string;
     email: string;
     perfil: string;
+    area: string;
     iniciais: string;
+    /** Perfis que esta pessoa pode dar a alguém na tela de Usuários. */
+    perfisAtribuiveis: string[];
 }
 
 export interface Contadores {

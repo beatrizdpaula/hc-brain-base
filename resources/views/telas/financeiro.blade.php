@@ -23,7 +23,7 @@
       <div class="finance-panel-head">
         <div>
           <h2>Apps Omie</h2>
-          <p>Credenciais dos apps Omie da HC. Só administradores veem e alteram.</p>
+          <p>Credenciais dos apps Omie da HC. Só desenvolvedores veem e alteram.</p>
         </div>
         <button type="button" class="secondary" id="omieAppsToggle" aria-expanded="false" aria-controls="omieAppsCorpo">Mostrar</button>
       </div>

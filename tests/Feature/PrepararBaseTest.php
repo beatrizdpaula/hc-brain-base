@@ -42,7 +42,7 @@ class PrepararBaseTest extends TestCase
             'name' => 'Já Existe',
             'email' => 'ja-existe@healthcare.com.br',
             'password' => 'senha-de-teste',
-            'perfil' => 'Administrador',
+            'perfil' => 'Desenvolvedor',
             'area' => 'Gestão',
             'status' => 'Ativo',
         ]);
@@ -93,7 +93,7 @@ class PrepararBaseTest extends TestCase
         $usuario = User::where('email', 'dona@healthcare.com.br')->firstOrFail();
 
         $this->assertSame('Dona do Ambiente', $usuario->name);
-        $this->assertSame('Administrador', $usuario->perfil);
+        $this->assertSame('Desenvolvedor', $usuario->perfil);
         $this->assertSame('Ativo', $usuario->status);
         $this->assertTrue(Hash::check('uma-senha-boa', $usuario->password));
     }
