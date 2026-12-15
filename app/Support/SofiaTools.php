@@ -14,7 +14,10 @@ use App\Models\Treinamento;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -25,6 +28,7 @@ use Throwable;
  * Consultas e ações que a Sofia faz na mesma base das outras telas. O modelo
  * não recebe a carteira inteira: ele pede o que precisa, lê o JSON e, quando
  * pedirem, cria usuário/projeto/processo/documento/imagem ou entrega links.
+ * Usuário também pode ser excluído, sempre com confirmação em outra mensagem.
  * Empresas e reuniões ficam só na consulta.
  */
 final class SofiaTools
@@ -39,6 +43,7 @@ final class SofiaTools
     private const TELA_DA_FERRAMENTA = [
         'listar_usuarios' => 'usuarios',
         'criar_usuario' => 'usuarios',
+        'excluir_usuarios' => 'usuarios',
         'gerar_pdf_usuarios' => 'usuarios',
         'listar_reunioes' => 'reunioes',
         'listar_projetos' => 'projetos',
@@ -182,6 +187,14 @@ final class SofiaTools
                 ['nome', 'email'],
             ),
             self::funcao(
+                'excluir_usuarios',
+                'Exclui usuários do HC Brain em duas etapas. 1) Chame com ids (de listar_usuarios): nada é apagado, volta a lista de quem sairá, que fica guardada. Mostre essa lista e peça para a pessoa responder "confirmo". 2) Quando a mensagem seguinte da pessoa for "confirmo", chame só com confirmar=true (sem ids) para excluir a lista guardada. Nunca faça as duas etapas na mesma resposta.',
+                [
+                    'ids' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Ids dos usuários a excluir (etapa 1).'],
+                    'confirmar' => ['type' => 'boolean', 'description' => 'true para excluir a lista preparada na etapa 1 (etapa 2).'],
+                ],
+            ),
+            self::funcao(
                 'gerar_pdf_usuarios',
                 'Gera um PDF novo com a lista atual de usuários do HC Brain e grava em Documentos. Use quando pedirem PDF/lista/relatório dos usuários para baixar. Não use entregar_documento nem diga que não consegue acessar a lista.',
                 [
@@ -278,6 +291,7 @@ final class SofiaTools
                 'buscar_treinamentos' => self::buscarTreinamentos($argumentos),
                 'listar_usuarios' => self::listarUsuarios($argumentos),
                 'criar_usuario' => self::criarUsuario($argumentos),
+                'excluir_usuarios' => self::excluirUsuarios($argumentos),
                 'gerar_pdf_usuarios' => self::gerarPdfUsuarios($argumentos),
                 'entregar_documento' => self::entregarDocumento($argumentos),
                 'criar_documento' => self::criarDocumento($argumentos),
@@ -978,6 +992,141 @@ final class SofiaTools
                 ? 'Mostre a senha_temporaria uma vez para quem pediu o cadastro — ela não fica salva em texto puro.'
                 : 'A senha informada foi aplicada; não a repita na resposta.',
             'caminho' => Telas::caminho('usuarios'),
+        ];
+    }
+
+    /**
+     * Exclusão em duas mensagens: a primeira só prepara e guarda o pedido; a
+     * segunda precisa vir de uma nova mensagem da pessoa com "confirmo".
+     *
+     * @param  array<string, mixed>  $argumentos
+     * @return array<string, mixed>
+     */
+    private static function excluirUsuarios(array $argumentos): array
+    {
+        $quemPergunta = SofiaContexto::usuarioId();
+        if ($quemPergunta === null) {
+            return ['erro' => 'Não sei quem está pedindo a exclusão.'];
+        }
+
+        $chave = 'sofia.excluir_usuarios.'.$quemPergunta;
+
+        if (! self::booleano($argumentos, 'confirmar')) {
+            return self::prepararExclusao($argumentos, $quemPergunta, $chave);
+        }
+
+        /** @var array{ids: list<int>, pedido: string}|null $pendente */
+        $pendente = Cache::get($chave);
+        if ($pendente === null) {
+            return ['erro' => 'Não há exclusão preparada (ou passou de 10 minutos). Chame excluir_usuarios com os ids para preparar de novo.'];
+        }
+
+        if ($pendente['pedido'] === SofiaContexto::pedido() || ! self::confirmou(SofiaContexto::pergunta())) {
+            return ['erro' => 'Nada foi excluído. A pessoa precisa responder "confirmo" numa nova mensagem antes da exclusão.'];
+        }
+
+        Cache::forget($chave);
+
+        [$excluir, $mantidos] = self::separarExclusao(
+            User::query()->whereKey($pendente['ids'])->orderBy('name')->get(),
+            $quemPergunta,
+        );
+
+        DB::transaction(fn () => $excluir->each(fn (User $usuario) => $usuario->delete()));
+
+        return [
+            'excluidos' => $excluir->map(fn (User $usuario) => self::resumoUsuario($usuario))->values()->all(),
+            'total_excluidos' => $excluir->count(),
+            'mantidos' => $mantidos,
+            'caminho' => Telas::caminho('usuarios'),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $argumentos
+     * @return array<string, mixed>
+     */
+    private static function prepararExclusao(array $argumentos, int $quemPergunta, string $chave): array
+    {
+        $ids = array_values(array_unique(array_filter(
+            is_array($argumentos['ids'] ?? null) ? $argumentos['ids'] : [],
+            fn (mixed $id): bool => is_int($id) || (is_string($id) && ctype_digit($id)),
+        )));
+
+        if ($ids === []) {
+            return ['erro' => 'Informe os ids dos usuários a excluir (use listar_usuarios).'];
+        }
+
+        $encontrados = User::query()->whereKey($ids)->orderBy('name')->get();
+        [$excluir, $mantidos] = self::separarExclusao($encontrados, $quemPergunta);
+
+        if ($excluir->isEmpty()) {
+            Cache::forget($chave);
+
+            return ['erro' => 'Nenhum dos usuários informados pode ser excluído.', 'mantidos' => $mantidos];
+        }
+
+        Cache::put($chave, [
+            'ids' => $excluir->map(fn (User $usuario) => $usuario->id)->values()->all(),
+            'pedido' => SofiaContexto::pedido(),
+        ], now()->addMinutes(10));
+
+        return [
+            'excluido' => false,
+            'vao_ser_excluidos' => $excluir->map(fn (User $usuario) => self::resumoUsuario($usuario))->values()->all(),
+            'total' => $excluir->count(),
+            'mantidos' => $mantidos,
+            'nao_encontrados' => count($ids) - $encontrados->count(),
+            'instrucao' => 'Nada foi apagado ainda. Liste nome e e-mail de quem será excluído, avise que não dá para desfazer e peça para a pessoa responder "confirmo" em até 10 minutos. Não chame confirmar=true nesta resposta.',
+        ];
+    }
+
+    /**
+     * Mesmas travas da tela Usuários: ninguém exclui o próprio acesso e o
+     * sistema não fica sem administrador ativo.
+     *
+     * @param  Collection<int, User>  $usuarios
+     * @return array{0: Collection<int, User>, 1: list<array{nome: string, email: string, motivo: string}>}
+     */
+    private static function separarExclusao(Collection $usuarios, int $quemPergunta): array
+    {
+        $mantidos = [];
+        $manter = function (User $usuario, string $motivo) use (&$mantidos): void {
+            $mantidos[] = ['nome' => $usuario->name, 'email' => $usuario->email, 'motivo' => $motivo];
+        };
+
+        [$proprio, $excluir] = $usuarios->partition(fn (User $usuario) => $usuario->id === $quemPergunta);
+        $proprio->each(fn (User $usuario) => $manter($usuario, 'Você não pode excluir o seu próprio acesso.'));
+
+        $sobraAdministrador = User::query()
+            ->where('perfil', 'Administrador')
+            ->where('status', 'Ativo')
+            ->whereKeyNot($excluir->modelKeys())
+            ->exists();
+
+        if (! $sobraAdministrador) {
+            [$administradores, $excluir] = $excluir->partition(
+                fn (User $usuario) => $usuario->perfil === 'Administrador' && $usuario->status === 'Ativo',
+            );
+            $administradores->each(fn (User $usuario) => $manter($usuario, 'O sistema ficaria sem administrador ativo.'));
+        }
+
+        return [$excluir->values(), $mantidos];
+    }
+
+    private static function confirmou(string $mensagem): bool
+    {
+        return preg_match('/\bconfirm/u', mb_strtolower($mensagem)) === 1;
+    }
+
+    /** @return array{id: int, nome: string, email: string, perfil: string} */
+    private static function resumoUsuario(User $usuario): array
+    {
+        return [
+            'id' => $usuario->id,
+            'nome' => $usuario->name,
+            'email' => $usuario->email,
+            'perfil' => (string) $usuario->perfil,
         ];
     }
 
