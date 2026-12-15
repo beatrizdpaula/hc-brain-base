@@ -39,14 +39,26 @@
 
         <div class="login-field">
           <label for="loginPassword">Senha</label>
-          <input
-            id="loginPassword"
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            placeholder="Digite sua senha"
-            required
-          />
+          <div class="login-senha">
+            <input
+              id="loginPassword"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Digite sua senha"
+              required
+            />
+            <button
+              type="button"
+              class="login-ver-senha"
+              id="alternarSenha"
+              aria-label="Mostrar senha"
+              aria-controls="loginPassword"
+              aria-pressed="false"
+            >
+              <i data-lucide="eye" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
 
         <div class="login-options">

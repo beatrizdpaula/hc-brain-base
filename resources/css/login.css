@@ -110,6 +110,46 @@
     box-shadow: 0 0 0 3px var(--roxo-fundo);
 }
 
+/* O botão de ver a senha fica dentro do campo, à direita. */
+.login-senha {
+    position: relative;
+}
+
+.login-senha input {
+    padding-right: 44px;
+}
+
+.login-ver-senha {
+    position: absolute;
+    top: 50%;
+    right: var(--esp-1);
+    display: grid;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: var(--raio-sm);
+    background: transparent;
+    color: var(--texto-suave);
+    place-items: center;
+    transform: translateY(-50%);
+    transition: var(--transicao);
+}
+
+.login-ver-senha:hover,
+.login-ver-senha:focus-visible {
+    color: var(--texto-forte);
+}
+
+.login-ver-senha:focus-visible {
+    outline: 2px solid var(--roxo);
+    outline-offset: 1px;
+}
+
+.login-ver-senha svg {
+    width: 18px;
+    height: 18px;
+}
+
 .login-options {
     display: flex;
     align-items: center;

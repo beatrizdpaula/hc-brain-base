@@ -6,13 +6,26 @@
    ========================================================= */
 
 import { campo, porId } from "../comum/dom.ts";
+import { desenharIcones, icone } from "../comum/icones.ts";
 import { montarModais, showModal } from "../comum/modal.ts";
 
 const loginEmail = campo("loginEmail");
 const loginPassword = campo("loginPassword");
 const loginError = porId("loginError");
+const alternarSenha = porId("alternarSenha");
 
 montarModais();
+desenharIcones(alternarSenha);
+
+alternarSenha.addEventListener("click", () => {
+    const mostrar = loginPassword.type === "password";
+    loginPassword.type = mostrar ? "text" : "password";
+    alternarSenha.setAttribute("aria-pressed", String(mostrar));
+    alternarSenha.setAttribute("aria-label", mostrar ? "Esconder senha" : "Mostrar senha");
+    alternarSenha.innerHTML = icone(mostrar ? "eye-off" : "eye");
+    desenharIcones(alternarSenha);
+    loginPassword.focus();
+});
 
 // Com o e-mail já preenchido, o cursor vai direto para a senha.
 if (loginEmail.value) {
