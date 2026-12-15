@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Support\Auditar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -38,6 +40,15 @@ class LoginController extends Controller
         $lembrar = $request->boolean('remember');
 
         if (! Auth::attempt($dados, $lembrar)) {
+            Auditar::registrar(
+                'Login recusado',
+                'Acesso',
+                null,
+                $dados['email'],
+                usuario: User::query()->where('email', $dados['email'])->first(),
+                nomeDoUsuario: $dados['email'],
+            );
+
             throw ValidationException::withMessages([
                 'email' => 'E-mail ou senha incorretos. Verifique os dados e tente novamente.',
             ]);
@@ -47,6 +58,7 @@ class LoginController extends Controller
 
         $usuario = $request->user();
         $usuario->forceFill(['ultimo_acesso' => now()])->save();
+        Auditar::registrar('Entrou', 'Acesso', null, $usuario->email);
 
         if ($lembrar) {
             Cookie::queue(self::COOKIE_EMAIL, $usuario->email, self::DIAS_LEMBRADOS * 24 * 60);
@@ -59,6 +71,7 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        Auditar::registrar('Saiu', 'Acesso', null, (string) $request->user()?->email);
         Auth::logout();
 
         $request->session()->invalidate();

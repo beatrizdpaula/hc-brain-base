@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditavel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 ])]
 class Treinamento extends Model
 {
+    use Auditavel;
+
     protected $table = 'treinamentos';
 
     public const TIPOS = ['Curso', 'Trilha', 'Manual', 'Fluxograma'];

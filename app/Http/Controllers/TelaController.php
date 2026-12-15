@@ -86,6 +86,11 @@ class TelaController extends Controller
         return view('telas.usuarios');
     }
 
+    public function auditoria(): View
+    {
+        return view('telas.auditoria');
+    }
+
     public function comercial(): View
     {
         return view('telas.comercial');

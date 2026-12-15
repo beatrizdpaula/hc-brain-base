@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditavel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 ])]
 class Empresa extends Model
 {
+    use Auditavel;
+
     protected $table = 'empresas';
 
     /** Cores de etiqueta que a interface sabe desenhar. */

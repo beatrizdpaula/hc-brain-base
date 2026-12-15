@@ -126,6 +126,17 @@ export interface EstadoMovimentacao {
     periodo: string;
 }
 
+export interface EstadoAuditoria {
+    busca: string;
+    /** Id do usuário, ou vazio para todos. */
+    usuario: string;
+    acao: string;
+    entidade: string;
+    de: string;
+    ate: string;
+    pagina: number;
+}
+
 export interface EstadoMenu {
     /** Grupos da barra lateral que a pessoa deixou abertos, além do da tela atual. */
     gruposAbertos: string[];
@@ -154,6 +165,7 @@ export interface Estado {
     marketing: EstadoMarketing;
     gestao: EstadoGestao;
     movimentacao: EstadoMovimentacao;
+    auditoria: EstadoAuditoria;
     menu: EstadoMenu;
     sofia: EstadoSofia;
 }
@@ -222,6 +234,7 @@ const ESTADO_PADRAO: Estado = {
     // Em branco, a Gestão estratégica abre no mês atual.
     gestao: { periodo: "" },
     movimentacao: { periodo: "" },
+    auditoria: { busca: "", usuario: "", acao: "", entidade: "", de: "", ate: "", pagina: 1 },
     menu: { gruposAbertos: [] },
     sofia: {
         modo: "search",
