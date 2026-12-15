@@ -1,0 +1,117 @@
+/* ==========================================================================
+   TELA AUDITORIA
+   Filtros, a tabela da trilha e a paginação. Tabela, etiquetas e estados
+   vazios vêm de comum/componentes.css.
+   ========================================================================== */
+
+.auditoria-filtros {
+    flex-wrap: wrap;
+}
+
+.auditoria-tabela td {
+    vertical-align: top;
+}
+
+.auditoria-quando,
+.auditoria-ip {
+    color: var(--texto-suave);
+    font-size: var(--texto-sm);
+    white-space: nowrap;
+}
+
+.auditoria-alvo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.auditoria-alvo small {
+    color: var(--texto-fraco);
+    font-size: var(--texto-xs);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.auditoria-alvo a {
+    color: var(--texto-forte);
+    text-decoration: none;
+}
+
+.auditoria-alvo a:hover {
+    text-decoration: underline;
+}
+
+.auditoria-mudancas {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--texto-sm);
+}
+
+.auditoria-mudancas li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.auditoria-mudancas strong {
+    color: var(--texto);
+    font-weight: var(--peso-medio);
+}
+
+.auditoria-de {
+    color: var(--vermelho);
+    text-decoration: line-through;
+    word-break: break-word;
+}
+
+.auditoria-para {
+    color: var(--verde);
+    word-break: break-word;
+}
+
+.auditoria-vazio {
+    color: var(--texto-fraco);
+}
+
+.auditoria-paginacao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--esp-3);
+    padding: var(--esp-3) var(--esp-4);
+    border-top: 1px solid var(--border);
+    color: var(--texto-suave);
+    font-size: var(--texto-sm);
+}
+
+.auditoria-paginacao-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--esp-2);
+}
+
+.auditoria-pagina {
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--raio-sm);
+    background: transparent;
+    color: var(--texto);
+    font: inherit;
+    cursor: pointer;
+}
+
+.auditoria-pagina:hover:not(:disabled) {
+    background: var(--surface-alto);
+}
+
+.auditoria-pagina:disabled {
+    opacity: 0.4;
+    cursor: default;
+}

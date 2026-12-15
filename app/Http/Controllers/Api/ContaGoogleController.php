@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ContaGoogle;
+use App\Support\Auditar;
 use App\Support\GoogleAgenda;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class ContaGoogleController extends Controller
     {
         abort_unless($request->user()->ehAdministrador(), 403, 'Só um administrador sincroniza as agendas do Google.');
 
-        Artisan::call('hc:sincronizar-agendas', ['--completa' => true]);
+        Auditar::semRegistrar(fn () => Artisan::call('hc:sincronizar-agendas', ['--completa' => true]));
 
         $relatorio = Str::of(Artisan::output())
             ->explode("\n")

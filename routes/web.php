@@ -56,6 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/clientes/{empresa}', [TelaController::class, 'cliente'])->name('cliente');
     Route::get('/movimentacao', [TelaController::class, 'movimentacao'])->middleware('tela:movimentacao')->name('movimentacao');
     Route::get('/usuarios', [TelaController::class, 'usuarios'])->middleware('tela:usuarios')->name('usuarios');
+    Route::get('/auditoria', [TelaController::class, 'auditoria'])->middleware('tela:auditoria')->name('auditoria');
     Route::get('/comercial', [TelaController::class, 'comercial'])->middleware('tela:comercial')->name('comercial');
     Route::get('/marketing', [TelaController::class, 'marketing'])->middleware('tela:marketing')->name('marketing');
     Route::get('/reunioes', [TelaController::class, 'reunioes'])->middleware('tela:reunioes')->name('reunioes');
@@ -106,6 +107,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/empresas/{empresa}/omie/sincronizar', [Api\EmpresaController::class, 'sincronizarOmie']);
         });
         Route::get('/pesquisa', [Api\PesquisaController::class, 'index']);
+        Route::get('/auditoria', [Api\AuditoriaController::class, 'index'])->middleware('tela:auditoria');
 
         // As rotas de escrita são escritas uma a uma, e não por apiResource,
         // porque o nome do parâmetro aqui é em português: o singular que o

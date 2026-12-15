@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditavel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,8 @@ use Illuminate\Database\Eloquent\Model;
 #[Hidden(['refresh_token'])]
 class ContaYoutubeAnalytics extends Model
 {
+    use Auditavel;
+
     protected $table = 'contas_youtube_analytics';
 
     /** @return array<string, string> */

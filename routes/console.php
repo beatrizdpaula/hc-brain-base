@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Auditoria;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -24,3 +25,5 @@ Schedule::command('hc:sincronizar-omie')->hourly()->withoutOverlapping(120);
 Schedule::command('hc:sincronizar-marketing')->dailyAt('07:00')->withoutOverlapping(30);
 // PDFs de conversa no Drive (histórico de conhecimento por empresa).
 Schedule::command('hc:sincronizar-historicos-drive')->dailyAt('07:30')->withoutOverlapping(60);
+// A trilha de auditoria guarda um ano; o que passa disso é apagado de madrugada.
+Schedule::command('model:prune', ['--model' => [Auditoria::class]])->dailyAt('03:00');

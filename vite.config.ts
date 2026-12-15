@@ -17,6 +17,7 @@ const TELAS = [
   "cliente",
   "movimentacao",
   "usuarios",
+  "auditoria",
   "comercial",
   "marketing",
   "reunioes",

@@ -11,6 +11,7 @@ use App\Http\Resources\TreinamentoResource;
 use App\Models\Empresa;
 use App\Models\ReceitaMensal;
 use App\Models\Transacao;
+use App\Support\Auditar;
 use App\Support\OmieFinanceiroSync;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -130,7 +131,7 @@ class EmpresaController extends Controller
         }
 
         try {
-            OmieFinanceiroSync::sincronizar($empresa->fresh(['omieApp']));
+            Auditar::semRegistrar(fn () => OmieFinanceiroSync::sincronizar($empresa->fresh(['omieApp'])));
         } catch (Throwable $erro) {
             report($erro);
 

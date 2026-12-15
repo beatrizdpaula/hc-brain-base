@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditavel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -10,6 +11,8 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class MarketingIdeia extends Model
 {
+    use Auditavel;
+
     protected $table = 'marketing_ideias';
 
     /** @var list<string> */
