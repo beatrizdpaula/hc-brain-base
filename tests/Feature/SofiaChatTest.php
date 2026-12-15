@@ -570,6 +570,58 @@ class SofiaChatTest extends TestCase
         $this->assertSame(1, User::query()->where('email', $email)->count());
     }
 
+    public function test_sofia_so_exclui_usuario_depois_do_confirmo_na_mensagem_seguinte(): void
+    {
+        $sai = User::create([
+            'name' => 'Sai da Base',
+            'email' => 'sai.da.base@healthcare.com.br',
+            'password' => 'senha-forte-123',
+            'perfil' => 'Colaborador',
+            'area' => 'Gestão',
+            'status' => 'Ativo',
+        ]);
+
+        config()->set('hc.sofia.chave', 'chave-de-teste');
+        config()->set('hc.sofia.provedores.openai.chave', 'chave-de-teste');
+        Http::preventStrayRequests();
+
+        $codigo = null;
+        Http::fake([
+            'https://api.openai.com/v1/chat/completions' => function (Request $request) use ($sai, &$codigo) {
+                $ultima = collect($request->data()['messages'] ?? [])->last();
+
+                if (($ultima['role'] ?? '') === 'tool') {
+                    $codigo ??= json_decode((string) $ultima['content'], true)['codigo_confirmacao'] ?? null;
+
+                    return Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => 'Pronto.']]]]);
+                }
+
+                $argumentos = ($ultima['content'] ?? '') === 'confirmo'
+                    ? ['codigo_confirmacao' => $codigo]
+                    : ['ids' => [$sai->id]];
+
+                return Http::response(['choices' => [['message' => [
+                    'role' => 'assistant',
+                    'content' => null,
+                    'tool_calls' => [$this->chamada('excluir_usuarios', $argumentos)],
+                ]]]]);
+            },
+        ]);
+
+        $this->autenticado()
+            ->postJson('/api/sofia/perguntar', ['pergunta' => 'Exclua o usuário Sai da Base'])
+            ->assertOk();
+
+        $this->assertNotNull($codigo);
+        $this->assertDatabaseHas('users', ['id' => $sai->id]);
+
+        $this->autenticado()
+            ->postJson('/api/sofia/perguntar', ['pergunta' => 'confirmo'])
+            ->assertOk();
+
+        $this->assertDatabaseMissing('users', ['id' => $sai->id]);
+    }
+
     public function test_sofia_entrega_documento_com_link_de_download(): void
     {
         $this->simularChat(

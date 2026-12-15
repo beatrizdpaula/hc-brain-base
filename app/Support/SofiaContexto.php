@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Str;
 
 /**
  * Quem está perguntando, em qual modo e em qual tela do HC Brain.
@@ -16,11 +17,38 @@ final class SofiaContexto
 
     public static function definir(User $usuario, string $modo, ?string $tela = null): void
     {
+        Context::add('sofia.usuario_id', $usuario->id);
+        Context::add('sofia.pedido', (string) Str::uuid());
+        Context::add('sofia.pergunta', '');
         Context::add('sofia.nome', $usuario->name);
         Context::add('sofia.perfil', (string) $usuario->perfil);
         Context::add('sofia.area', (string) $usuario->area);
         Context::add('sofia.modo', in_array($modo, self::MODOS, true) ? $modo : 'search');
         Context::add('sofia.tela', self::telaValida($tela) ?? '');
+    }
+
+    public static function registrarPergunta(string $pergunta): void
+    {
+        Context::add('sofia.pergunta', $pergunta);
+    }
+
+    /** O que a pessoa escreveu (ou falou) nesta mensagem — o modelo não consegue forjar. */
+    public static function pergunta(): string
+    {
+        return (string) Context::get('sofia.pergunta', '');
+    }
+
+    /** Muda a cada mensagem enviada à Sofia. */
+    public static function pedido(): string
+    {
+        return (string) Context::get('sofia.pedido', '');
+    }
+
+    public static function usuarioId(): ?int
+    {
+        $id = Context::get('sofia.usuario_id');
+
+        return is_int($id) ? $id : null;
     }
 
     public static function nome(): string
