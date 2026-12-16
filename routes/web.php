@@ -63,6 +63,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/projetos', [TelaController::class, 'projetos'])->middleware('tela:projetos')->name('projetos');
     Route::get('/processos', [TelaController::class, 'processos'])->middleware('tela:processos')->name('processos');
     Route::get('/relatorios', [TelaController::class, 'relatorios'])->middleware('tela:relatorios')->name('relatorios');
+    Route::get('/auditoria', [TelaController::class, 'auditoria'])->middleware('tela:auditoria')->name('auditoria');
     Route::get('/perfil', [TelaController::class, 'perfil'])->name('perfil');
 
     Route::get('/google/conectar', [GoogleController::class, 'conectar'])->name('google.conectar');
@@ -163,6 +164,8 @@ Route::middleware('auth')->group(function () {
             Route::put('/usuarios/{usuario}', [Api\UsuarioController::class, 'update']);
             Route::delete('/usuarios/{usuario}', [Api\UsuarioController::class, 'destroy']);
         });
+
+        Route::get('/auditoria', [Api\AuditoriaController::class, 'index'])->middleware('tela:auditoria');
 
         Route::get('/agendas-google', [Api\ContaGoogleController::class, 'index']);
         Route::post('/agendas-google/sincronizar', [Api\ContaGoogleController::class, 'sincronizar']);

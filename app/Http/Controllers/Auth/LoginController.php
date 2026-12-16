@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\Auditoria;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -47,6 +48,7 @@ class LoginController extends Controller
 
         $usuario = $request->user();
         $usuario->forceFill(['ultimo_acesso' => now()])->save();
+        Auditoria::registrarAcesso('entrou', $usuario);
 
         if ($lembrar) {
             Cookie::queue(self::COOKIE_EMAIL, $usuario->email, self::DIAS_LEMBRADOS * 24 * 60);
@@ -59,6 +61,8 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        Auditoria::registrarAcesso('saiu', $request->user());
+
         Auth::logout();
 
         $request->session()->invalidate();

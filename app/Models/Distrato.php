@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditavel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['empresa_id', 'data', 'motivo', 'detalhe', 'aprendizado', 'registrado_por'])]
 class Distrato extends Model
 {
+    use Auditavel;
+
     protected $table = 'distratos';
 
     public const MOTIVOS = [

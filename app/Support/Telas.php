@@ -34,6 +34,8 @@ final class Telas
         ['id' => 'documentos', 'titulo' => 'Documentos', 'icone' => 'folder', 'grupo' => 'Conhecimento', 'rota' => '/documentos'],
         ['id' => 'treinamentos', 'titulo' => 'Treinamentos', 'icone' => 'graduation-cap', 'grupo' => 'Conhecimento', 'rota' => '/treinamentos'],
         ['id' => 'usuarios', 'titulo' => 'Usuários', 'icone' => 'users', 'grupo' => 'Administração', 'rota' => '/usuarios', 'perfis' => User::PERFIS_ADMINISTRACAO],
+        // Quem fez o quê: o Administrador lê só o que o próprio setor fez (RegistroAuditoria::visivelPara).
+        ['id' => 'auditoria', 'titulo' => 'Auditoria', 'icone' => 'shield-check', 'grupo' => 'Administração', 'rota' => '/auditoria', 'perfis' => User::PERFIS_ADMINISTRACAO],
     ];
 
     /** Telas que existem sem entrada no menu. */

@@ -1,0 +1,71 @@
+/* ==========================================================================
+   TELA AUDITORIA
+   A trilha em tabela, com o detalhe do que mudou numa linha que abre embaixo.
+   A moldura, a tabela e as etiquetas vêm de comum/componentes.css.
+   ========================================================================== */
+
+.auditoria-linha {
+    cursor: pointer;
+}
+
+.auditoria-linha:focus-visible td {
+    background: var(--surface-hover);
+    outline: none;
+}
+
+.auditoria-tabela td:first-child,
+.auditoria-tabela td:last-child {
+    white-space: nowrap;
+}
+
+.auditoria-frase {
+    display: block;
+    color: var(--texto-forte);
+    font-weight: var(--peso-forte);
+}
+
+.auditoria-detalhe {
+    display: block;
+    margin-top: 2px;
+    color: var(--texto-fraco);
+    font-size: var(--texto-sm);
+}
+
+.auditoria-alteracoes td {
+    background: var(--surface);
+}
+
+.auditoria-alteracoes dl {
+    display: grid;
+    grid-template-columns: minmax(120px, max-content) 1fr;
+    gap: var(--esp-1) var(--esp-4);
+    margin: 0;
+}
+
+.auditoria-alteracoes dt {
+    color: var(--texto-suave);
+    font-size: var(--texto-sm);
+    font-weight: var(--peso-forte);
+}
+
+.auditoria-alteracoes dd {
+    margin: 0;
+    color: var(--texto-forte);
+    font-size: var(--texto-sm);
+    overflow-wrap: anywhere;
+}
+
+.auditoria-antes {
+    color: var(--texto-fraco);
+    text-decoration: line-through;
+}
+
+.auditoria-paginacao {
+    display: flex;
+    gap: var(--esp-3);
+    align-items: center;
+    justify-content: flex-end;
+    padding: var(--esp-3) var(--esp-4);
+    color: var(--texto-suave);
+    font-size: var(--texto-sm);
+}
