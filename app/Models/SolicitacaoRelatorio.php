@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditavel;
 use Database\Factories\SolicitacaoRelatorioFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class SolicitacaoRelatorio extends Model
 {
     /** @use HasFactory<SolicitacaoRelatorioFactory> */
-    use HasFactory;
+    use Auditavel, HasFactory;
 
     protected $table = 'solicitacoes_relatorios';
 

@@ -7,6 +7,7 @@ use App\Models\Empresa;
 use App\Models\Pasta;
 use App\Models\Processo;
 use App\Models\Projeto;
+use App\Models\RegistroAuditoria;
 use App\Models\ResultadoPesquisa;
 use App\Models\Reuniao;
 use App\Models\Socio;
@@ -50,6 +51,7 @@ final class SofiaTools
         'criar_projeto' => 'projetos',
         'listar_processos' => 'processos',
         'criar_processo' => 'processos',
+        'consultar_auditoria' => 'auditoria',
     ];
 
     /**
@@ -260,6 +262,16 @@ final class SofiaTools
                 ],
                 ['nome', 'descricao', 'etapas'],
             ),
+            self::funcao(
+                'consultar_auditoria',
+                'Consulta a trilha de auditoria: quem criou, alterou, excluiu ou abriu cada registro, quando e se foi pela tela ou pela Sofia. Use para "quem cadastrou o usuário X?", "o que a Joana alterou hoje?", "quem excluiu o projeto Y?". Devolve os mais recentes primeiro.',
+                [
+                    'busca' => ['type' => 'string', 'description' => 'Trecho do nome de quem fez, do registro mexido (ex.: nome do usuário) ou do tipo (Usuário, Projeto…).'],
+                    'acao' => ['type' => 'string', 'enum' => RegistroAuditoria::ACOES, 'description' => 'Filtrar por ação.'],
+                    'origem' => ['type' => 'string', 'enum' => RegistroAuditoria::ORIGENS, 'description' => 'Filtrar por onde foi feito.'],
+                    'desde' => ['type' => 'string', 'description' => 'Data inicial (AAAA-MM-DD, DD/MM/AAAA, hoje, ontem).'],
+                ],
+            ),
         ];
     }
 
@@ -277,7 +289,9 @@ final class SofiaTools
         }
 
         try {
-            $resultado = match ($nome) {
+            // O que a Sofia grava entra na trilha de auditoria como feito
+            // pela Sofia, em nome de quem pergunta.
+            $resultado = Auditoria::pelaSofia(fn (): array => match ($nome) {
                 'contar' => self::contar(),
                 'pesquisar' => self::pesquisar($argumentos),
                 'buscar_empresas' => self::buscarEmpresas($argumentos),
@@ -297,8 +311,9 @@ final class SofiaTools
                 'criar_imagem' => self::criarImagem($argumentos),
                 'criar_projeto' => self::criarProjeto($argumentos),
                 'criar_processo' => self::criarProcesso($argumentos),
+                'consultar_auditoria' => self::consultarAuditoria($argumentos),
                 default => ['erro' => 'ferramenta não encontrada'],
-            };
+            });
         } catch (Throwable $excecao) {
             report($excecao);
 
@@ -1204,6 +1219,64 @@ final class SofiaTools
             'nome' => $usuario->name,
             'email' => $usuario->email,
             'perfil' => (string) $usuario->perfil,
+        ];
+    }
+
+    /**
+     * A mesma trilha da tela de Auditoria, com o mesmo recorte: o
+     * Administrador só lê o que as pessoas do próprio setor fizeram.
+     *
+     * @param  array<string, mixed>  $argumentos
+     * @return array<string, mixed>
+     */
+    private static function consultarAuditoria(array $argumentos): array
+    {
+        $quem = User::find(SofiaContexto::usuarioId());
+        if ($quem === null) {
+            return ['erro' => 'Não sei quem está consultando a auditoria.'];
+        }
+
+        $consulta = RegistroAuditoria::query()
+            ->visivelPara($quem)
+            ->busca(self::texto($argumentos, 'busca'))
+            ->latest('created_at')
+            ->latest('id');
+
+        $acao = self::texto($argumentos, 'acao');
+        if (in_array($acao, RegistroAuditoria::ACOES, true)) {
+            $consulta->where('acao', $acao);
+        }
+
+        $origem = self::texto($argumentos, 'origem');
+        if (in_array($origem, RegistroAuditoria::ORIGENS, true)) {
+            $consulta->where('origem', $origem);
+        }
+
+        $desde = self::texto($argumentos, 'desde');
+        if ($desde !== '') {
+            $data = self::dataDoArgumento($desde);
+            if ($data === null) {
+                return ['erro' => 'Data inicial inválida. Use hoje, ontem, YYYY-MM-DD ou dd/mm/aaaa.'];
+            }
+
+            $consulta->where(
+                'created_at',
+                '>=',
+                Carbon::parse($data, GoogleAgenda::FUSO)->startOfDay()->setTimezone(config('app.timezone')),
+            );
+        }
+
+        $registros = $consulta->limit(self::LIMITE_LISTA)->get();
+
+        return [
+            'total' => $registros->count(),
+            'registros' => $registros->map(fn (RegistroAuditoria $registro): array => [
+                'quando' => $registro->created_at->setTimezone(GoogleAgenda::FUSO)->format('d/m/Y H:i'),
+                'frase' => Auditoria::frase($registro),
+                'origem' => $registro->origem,
+                'alteracoes' => $registro->alteracoes ?? [],
+            ])->all(),
+            'caminho' => Telas::caminho('auditoria'),
         ];
     }
 

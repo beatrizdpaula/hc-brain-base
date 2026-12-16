@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditavel;
 use App\Support\TextoPdf;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -14,6 +15,8 @@ use Illuminate\Support\Facades\Storage;
 #[Hidden(['conteudo'])]
 class Documento extends Model
 {
+    use Auditavel;
+
     private const PREFIXO_BASE64 = 'hc64:';
 
     protected $table = 'documentos';

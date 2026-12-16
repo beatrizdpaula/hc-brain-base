@@ -8,6 +8,7 @@ use App\Http\Requests\EnviarDocumentoRequest;
 use App\Http\Resources\DocumentoResource;
 use App\Models\Documento;
 use App\Models\Pasta;
+use App\Support\Auditoria;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -109,6 +110,8 @@ class DocumentoController extends Controller
     {
         $bytes = $documento->lerBytes() ?? $documento->tentarRecuperarBytes();
         abort_if($bytes === null, 404, 'Este registro não tem arquivo anexado.');
+
+        Auditoria::registrarAbertura($documento);
 
         $disco = Storage::disk(config('hc.documentos.disco'));
         if (

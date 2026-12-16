@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditavel;
 use App\Notifications\RedefinirSenha;
 use App\Support\Telas;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -20,7 +21,7 @@ use Illuminate\Support\Str;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
-    use Notifiable;
+    use Auditavel, Notifiable;
 
     public const DESENVOLVEDOR = 'Desenvolvedor';
 
